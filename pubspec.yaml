@@ -1,0 +1,72 @@
+name: nightwave
+description: Vlastni radio z vlastnich MP3 a FLAC souboru.
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  just_audio: ^0.10.0
+  audio_service: ^0.18.15
+  audio_session: ^0.2.0
+  file_picker: ^10.0.0
+  path_provider: ^2.1.0
+  path: ^1.9.0
+  shared_preferences: ^2.3.0
+  audio_metadata_reader: ^1.0.0
+  flutter_volume_controller: ^1.3.0
+  sensors_plus: ^6.0.0
+  call_observer:
+    path: packages/call_observer
+  audio_analyzer:
+    path: packages/audio_analyzer
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  shaders:
+    - shaders/liquid_glass.frag
+  assets:
+    - assets/audio/static_1.wav
+    - assets/audio/static_2.wav
+    - assets/audio/static_3.wav
+    - assets/audio/static_4.wav
+    - assets/audio/static_5.wav
+    - assets/audio/static_6.wav
+    - assets/audio/call_buzz.mp3
+    - assets/icon/now_playing.jpg
+    - assets/icon/alt/
+    - assets/logo/logo_radio.png
+    - assets/logo/logo_books.png
+  fonts:
+    - family: Pixel
+      fonts:
+        - asset: assets/fonts/PixelifySans.ttf
+    - family: Terminal
+      fonts:
+        - asset: assets/fonts/VT323-Regular.ttf
+    - family: Script
+      fonts:
+        - asset: assets/fonts/KaushanScript-Regular.ttf
+    - family: Condensed
+      fonts:
+        - asset: assets/fonts/BebasNeue-Regular.ttf
+    - family: Sticker
+      fonts:
+        - asset: assets/fonts/Inter-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Inter-Bold.ttf
+          weight: 700
+    - family: Heavy
+      fonts:
+        - asset: assets/fonts/ArchivoBlack-Regular.ttf
+    - family: Tiny
+      fonts:
+        - asset: assets/fonts/Silkscreen-Regular.ttf

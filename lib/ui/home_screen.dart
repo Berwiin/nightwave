@@ -1,0 +1,815 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+
+import '../core/app_controller.dart';
+import 'library_screen.dart';
+import 'sheets.dart';
+import 'theme.dart';
+import 'widgets/controls.dart';
+import 'widgets/now_playing.dart';
+import 'widgets/retro_button.dart';
+import 'widgets/screen_panel.dart';
+import 'widgets/visualizer.dart';
+import 'widgets/wmp_visual.dart';
+import 'widgets/glass.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key, required this.app});
+  final AppController app;
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+  AppController get app => widget.app;
+
+  // Zvetseni Windows vizualizace: 0 normalne, 1 jen vizualizace s hlasitosti
+  // a pauzou, 2 pres celou obrazovku (pod ni zustava predchozi rozlozeni).
+  int _view = 0;
+  int _viewBeforeFull = 0;
+  late final AnimationController _fullCtl =
+      AnimationController(vsync: this, duration: const Duration(milliseconds: 560));
+  Rect? _fromRect;
+  bool _fullUi = true;
+  Timer? _fullUiTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    app.addListener(_onApp);
+  }
+
+  /// Vizualizaci uz nejde zvetsit (vypnuta, audioknihy): zpet do normalu.
+  void _onApp() {
+    if (_view == 0 || _zoomable || !mounted) return;
+    if (_view == 2) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _fullUiTimer?.cancel();
+    _fullCtl.value = 0;
+    setState(() => _view = 0);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    app.removeListener(_onApp);
+    _fullUiTimer?.cancel();
+    _fullCtl.dispose();
+    if (_view == 2) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    super.dispose();
+  }
+
+  /// Vizualizace jde zvetsit jen u radia, kdyz je zapnuta a neco je naladeno.
+  bool get _zoomable => !app.isBooks && app.wmpOn && app.station != null;
+
+  /// Rozlozeni "jen vizualizace" (i pod celou obrazovkou, kdyz se z nej prislo).
+  bool get _focusLayout => _zoomable && (_view == 1 || (_view == 2 && _viewBeforeFull == 1));
+
+  void _setView(int v) {
+    HapticFeedback.selectionClick();
+    setState(() => _view = v);
+  }
+
+  /// [from]: tlacitko na displeji, podle nej se najde plocha obrazku,
+  /// ze ktere vizualizace vyleti.
+  void _enterFull(BuildContext from) {
+    HapticFeedback.mediumImpact();
+    final box = from.findAncestorRenderObjectOfType<RenderClipRRect>();
+    _fromRect = box != null && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null;
+    _viewBeforeFull = _view == 2 ? _viewBeforeFull : _view;
+    setState(() => _view = 2);
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    _fullCtl.forward(from: 0);
+    _pokeFullUi();
+  }
+
+  Future<void> _exitFull() async {
+    if (_view != 2 || _fullCtl.status == AnimationStatus.reverse) return;
+    HapticFeedback.selectionClick();
+    _fullUiTimer?.cancel();
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await _fullCtl.reverse();
+    if (!mounted) return;
+    setState(() => _view = _viewBeforeFull);
+  }
+
+  /// Na cele obrazovce: kratce ukaze tlacitko zpet a napovedu.
+  void _pokeFullUi() {
+    _fullUiTimer?.cancel();
+    if (!_fullUi) setState(() => _fullUi = true);
+    _fullUiTimer = Timer(const Duration(milliseconds: 2600), () {
+      if (mounted) setState(() => _fullUi = false);
+    });
+  }
+
+  void _shiftPreset(int dir) {
+    HapticFeedback.selectionClick();
+    final n = WmpVisual.presetCount;
+    app.setWmpPreset((app.wmpPreset + dir + n) % n);
+  }
+
+  /// Vizualizace z Windows Media Playeru (na displeji, nebo pres celou obrazovku).
+  Widget _wmp({required bool full}) => WmpVisual(
+        preset: app.wmpPreset,
+        random: app.wmpRandom,
+        interval: app.wmpInterval,
+        style: app.wmpStyle,
+        stack: app.wmpStack,
+        showName: app.pop('wmp'),
+        interactive: !full,
+        onNext: (p) {
+          HapticFeedback.selectionClick();
+          app.setWmpPreset(p);
+        },
+      );
+
+  /// Tlacitka vpravo dole na vizualizaci: vlevo vzdy zvetsit / zmensit,
+  /// vpravo vzdy cela obrazovka.
+  Widget _zoomButtons() {
+    final focus = _focusLayout;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _ZoomChip(
+          icon: focus ? Icons.close_fullscreen_rounded : Icons.open_in_full_rounded,
+          onTap: () => _setView(focus ? 0 : 1),
+        ),
+        const SizedBox(width: 6),
+        Builder(builder: (c) => _ZoomChip(icon: Icons.fullscreen_rounded, onTap: () => _enterFull(c))),
+      ],
+    );
+  }
+
+  /// Vizualizace pres celou obrazovku: vyleti z displeje a roztahne se.
+  Widget _fullOverlay() {
+    return ListenableBuilder(
+      listenable: app,
+      builder: (context, _) {
+        final visual = _wmp(full: true);
+        return AnimatedBuilder(
+          animation: _fullCtl,
+          child: visual,
+          builder: (context, child) {
+            final t = Curves.easeInOutCubic.transform(_fullCtl.value);
+            final mq = MediaQuery.of(context);
+            final full = Offset.zero & mq.size;
+            final from = _fromRect ?? Rect.fromCenter(center: full.center, width: full.width * 0.8, height: full.height * 0.4);
+            final r = Rect.lerp(from, full, t)!;
+            final ui = _fullUi ? t : 0.0;
+            return Stack(
+              children: [
+                Positioned.fill(child: IgnorePointer(child: ColoredBox(color: Colors.black.withValues(alpha: t)))),
+                // Vyleti z displeje: zacina pruhledne nad vizualizaci na displeji.
+                Positioned.fromRect(
+                  rect: r,
+                  child: Opacity(
+                    opacity: (t * 2.5).clamp(0.0, 1.0),
+                    child: ClipRRect(borderRadius: BorderRadius.circular(7 + 10 * (1 - t)), child: child),
+                  ),
+                ),
+                Positioned.fill(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _pokeFullUi,
+                    onHorizontalDragEnd: (d) {
+                      final v = d.primaryVelocity ?? 0;
+                      if (v.abs() > 200) _shiftPreset(v < 0 ? 1 : -1);
+                    },
+                    onVerticalDragEnd: (d) {
+                      if ((d.primaryVelocity ?? 0) > 300) _exitFull();
+                    },
+                  ),
+                ),
+                Positioned(
+                  top: mq.padding.top + 12,
+                  right: 16,
+                  child: IgnorePointer(
+                    ignoring: !_fullUi,
+                    child: AnimatedOpacity(
+                      opacity: ui,
+                      duration: const Duration(milliseconds: 300),
+                      child: _ZoomChip(icon: Icons.close_fullscreen_rounded, onTap: _exitFull, big: true),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: mq.padding.bottom + 18,
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      opacity: ui,
+                      duration: const Duration(milliseconds: 300),
+                      child: Text(
+                        'PŘEJEĎ DO STRANY: DALŠÍ EFEKT · DOLŮ: ZPĚT',
+                        textAlign: TextAlign.center,
+                        style: RetroText.mono(17, color: Colors.white.withValues(alpha: 0.75), spacing: 1),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Po navratu z aplikace Soubory muzou byt v knihovne nove soubory.
+    if (state == AppLifecycleState.resumed) app.refresh();
+    // Pri odchodu z aplikace ulozit misto v audioknize.
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) app.saveBookProgress();
+  }
+
+  void _openLibrary() {
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LibraryScreen(app: app, books: app.isBooks)));
+  }
+
+  void _openLogoSheet() {
+    if (app.isBooks) {
+      if (app.books.isEmpty) return _openLibrary();
+      showBookSheet(context, app, onManage: _openLibrary);
+    } else {
+      if (app.folders.isEmpty) return _openLibrary();
+      showFolderSheet(context, app, onManage: _openLibrary);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: Skin.overlay,
+      child: Stack(
+        children: [
+          Positioned.fill(child: _scaffold()),
+          if (_view == 2 && _zoomable) Positioned.fill(child: _fullOverlay()),
+        ],
+      ),
+    );
+  }
+
+  Widget _scaffold() {
+    return Scaffold(
+        backgroundColor: Colors.transparent,
+        body: ListenableBuilder(
+          listenable: app,
+          // U Liquid Glass je za vsim rozmazany obrazek prave hrajici stanice.
+          builder: (context, child) => GlassBackground(
+            artPath: app.isBooks ? (app.episode?.artPath ?? app.book?.artPath) : app.station?.artPath,
+            child: child!,
+          ),
+          child: SafeArea(
+          child: ListenableBuilder(
+            listenable: app,
+            builder: (context, _) {
+              if (app.loading) {
+                return Center(child: Text('Zahřívám elektronky…', style: RetroText.mono(22, color: RetroColors.textDim)));
+              }
+              final books = app.isBooks;
+              final onAir = app.isOn;
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
+                child: Column(
+                  children: [
+                    _Fold(
+                      open: !_focusLayout,
+                      child: Column(
+                        children: [
+                          _TopBar(
+                      title: books ? app.book?.name : app.folder?.name,
+                      placeholder: books ? 'Přidat knihy' : 'Přidat rádia',
+                      books: books,
+                      onAir: onAir,
+                      onSettings: _openLibrary,
+                      onMode: () {
+                        app.toggleMode();
+                        // Po dobehnuti animace sklo prepocita, co je za nim.
+                        Future<void>.delayed(const Duration(milliseconds: 600), GlassBg.nudge);
+                      },
+                      onLogo: _openLogoSheet,
+                      onLamp: app.hasContent ? app.powerToggle : null,
+                    ),
+                          const SizedBox(height: 12),
+                        ],
+                      ),
+                    ),
+                    // Plynuly prechod mezi radiem a audioknihami: stary obsah
+                    // jemne zmizi a zmensi se, novy se vynori.
+                    Expanded(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 520),
+                        reverseDuration: const Duration(milliseconds: 360),
+                        switchInCurve: Curves.easeOutCubic,
+                        switchOutCurve: Curves.easeInCubic,
+                        transitionBuilder: (child, anim) => FadeTransition(
+                          opacity: anim,
+                          child: ScaleTransition(
+                            scale: Tween<double>(begin: 0.965, end: 1.0).animate(anim),
+                            child: child,
+                          ),
+                        ),
+                        layoutBuilder: (current, previous) => Stack(
+                          fit: StackFit.expand,
+                          children: [...previous, if (current != null) current],
+                        ),
+                        child: KeyedSubtree(
+                          key: ValueKey(books),
+                          child: _modeBody(books),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+          ),
+        ),
+    );
+  }
+
+  /// Vse pod hornim panelem pro dany rezim. V rezimu "jen vizualizace" se
+  /// ostatni plynule slozi a z panelu s informacemi zbyde prehrat/pauza.
+  Widget _modeBody(bool books) {
+    final focus = !books && _focusLayout;
+    return Column(
+      children: [
+        Expanded(child: books ? _bookScreen() : _radioScreen()),
+        _Fold(
+          open: !focus,
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              books ? _bookChannel() : _radioChannel(),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 146,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Panel s vizualizerem zustava i v rezimu "jen vizualizace" (jen
+              // neviditelny): z nej bere hudbu i Windows vizualizace.
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    IgnorePointer(
+                      ignoring: focus,
+                      child: AnimatedOpacity(
+                        opacity: focus ? 0 : 1,
+                        duration: const Duration(milliseconds: 380),
+                        curve: Curves.easeInOut,
+                        child: AnimatedScale(
+                          scale: focus ? 0.92 : 1,
+                          duration: const Duration(milliseconds: 420),
+                          curve: Curves.easeInOutCubic,
+                          child: books ? _bookPanel() : _radioPanel(),
+                        ),
+                      ),
+                    ),
+                    if (!books)
+                      IgnorePointer(
+                        ignoring: !focus,
+                        child: AnimatedOpacity(
+                          opacity: focus ? 1 : 0,
+                          duration: const Duration(milliseconds: 460),
+                          curve: Curves.easeInOut,
+                          child: AnimatedScale(
+                            scale: focus ? 1 : 0.85,
+                            duration: const Duration(milliseconds: 520),
+                            curve: Curves.easeOutBack,
+                            child: _focusPlay(),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 58,
+                child: VolumeBar(
+                  phone: app.volume,
+                  app: app.appVolume,
+                  appSelected: app.volumeIsApp,
+                  onPhone: app.setVolume,
+                  onApp: app.setAppVolume,
+                  onSelect: app.setVolumeTarget,
+                ),
+              ),
+            ],
+          ),
+        ),
+        _Fold(
+          open: !focus,
+          child: Column(
+            children: [
+              const SizedBox(height: 14),
+              books ? _bookControls() : _radioControls(),
+              if (!books) ...[
+                const SizedBox(height: 12),
+                _presets(),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// V rezimu "jen vizualizace": velke prehrat/pauza vedle hlasitosti.
+  Widget _focusPlay() => Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: PlayPauseToggle(playing: app.isOn, onTap: app.hasStations ? app.togglePlay : null),
+        ),
+      );
+
+  // ---------------- radio ----------------
+
+  Widget _radioScreen() => ScreenPanel(
+        station: app.station,
+        tuning: app.isTuning,
+        tuneProfile: app.audio.tuneProfile.value,
+        signal: app.audio.signal,
+        onAir: app.isOn,
+        emptyAction: _openLibrary,
+        showAlt: app.wmpOn,
+        onToggleAlt: app.toggleWmp,
+        altVisual: app.wmpOn ? _wmp(full: false) : null,
+        cornerAction: _view == 2 ? null : _zoomButtons(),
+        nonStop: app.nonStop,
+        onNonStop: () {
+          HapticFeedback.selectionClick();
+          app.setNonStop(!app.nonStop);
+          if (app.pop('nonstop')) {
+            _toast(app.nonStop
+              ? 'Nonstop: rádio hraje dál, i když pustíš hudbu v jiné aplikaci'
+              : 'Normál: jiná hudební aplikace rádio zastaví');
+          }
+        },
+      );
+
+  void _toast(String t) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 2)));
+  }
+
+  Widget _radioChannel() {
+    final station = app.station;
+    return ChannelSelector(
+      prefix: 'Kanál: ',
+      label: station == null
+          ? 'Žádná stanice'
+          : app.isTuning
+              ? 'FM ${station.frequency} · ladím…'
+              : station.title,
+      onTap: app.hasStations ? () => showStationSheet(context, app) : _openLibrary,
+    );
+  }
+
+  Widget _radioPanel() => NowPlayingPanel(
+        station: app.station,
+        folderName: app.folder?.name,
+        onAir: app.isOn,
+        tuning: app.isTuning,
+        detail: app.mixNowPlaying,
+        visualizer: Visualizer(
+          audio: app.audio,
+          station: app.station,
+          active: app.isOn,
+          mode: app.visMode,
+          colors: app.visColors,
+          dynamics: app.visDyn,
+          onLongPress: () {
+            HapticFeedback.mediumImpact();
+            app.cycleVisMode(Visualizer.modeCount);
+            if (app.pop('vis')) _toast('Vizualizér: ${Visualizer.modeNames[app.visMode]}');
+          },
+        ),
+      );
+
+  Widget _radioControls() => Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            flex: 5,
+            child: PlayPauseToggle(playing: app.isOn, onTap: app.hasStations ? app.togglePlay : null),
+          ),
+          const Expanded(flex: 4, child: SpeakerGrille()),
+          Expanded(
+            flex: 5,
+            child: RetroSegment(children: [
+              SegmentCell(icon: Icons.skip_previous_rounded, onTap: app.stations.length > 1 ? app.previous : null),
+              SegmentCell(icon: Icons.skip_next_rounded, onTap: app.stations.length > 1 ? app.next : null),
+            ]),
+          ),
+        ],
+      );
+
+  /// Pet predvoleb: klepnuti naladi, podrzeni ulozi aktualni stanici.
+  Widget _presets() {
+    void toast(String t) {
+      if (!app.pop('presets')) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(t), duration: const Duration(seconds: 2)));
+    }
+
+    return Row(
+      children: [
+        for (var i = 0; i < AppController.presetCount; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: PresetButton(
+              number: i + 1,
+              name: app.presetStation(i)?.title,
+              active: app.isPresetActive(i),
+              onTap: () {
+                if (app.presetStation(i) == null) {
+                  toast('Podrž tlačítko a uloží se sem právě naladěná stanice');
+                } else {
+                  app.playPreset(i);
+                }
+              },
+              onLongPress: () {
+                if (app.station == null) return toast('Nejdřív nalaď stanici');
+                final saved = app.storePreset(i);
+                toast(saved ? 'Uloženo na předvolbu ${i + 1}' : 'Předvolba ${i + 1} vymazána');
+              },
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  // ---------------- audioknihy ----------------
+
+  String get _chapterTag {
+    final n = app.episodes.length;
+    final i = app.episodeIndex;
+    return n == 0 || i < 0 ? 'KAPITOLA' : 'KAPITOLA ${i + 1}/$n';
+  }
+
+  Widget _bookScreen() => ScreenPanel(
+        station: app.episode,
+        tuning: false,
+        onAir: app.isOn,
+        emptyAction: _openLibrary,
+        bookMode: true,
+        chapterTag: _chapterTag,
+        artOverride: app.book?.artPath,
+        emptyTitle: app.books.isEmpty ? 'ŽÁDNÁ KNIHA' : 'PRÁZDNÁ KNIHA',
+        emptyHint: app.books.isEmpty ? 'Klepni a přidej audioknihu' : 'Klepni a přidej kapitoly',
+      );
+
+  Widget _bookChannel() => ChannelSelector(
+        prefix: 'Kapitola: ',
+        label: app.episode?.title ?? 'Žádná kapitola',
+        onTap: app.hasEpisodes ? () => showEpisodeSheet(context, app) : _openLibrary,
+      );
+
+  Widget _bookPanel() => BookPanel(
+        episode: app.episode,
+        bookName: app.book?.name,
+        chapterLabel: app.episodeIndex < 0 || app.episodes.isEmpty
+            ? 'bez kapitol'
+            : 'kapitola ${app.episodeIndex + 1} z ${app.episodes.length}',
+        playing: app.isOn,
+        positionStream: app.audio.positionStream,
+        duration: app.audio.duration,
+        speed: app.bookSpeed,
+        onSeek: app.seek,
+        onSpeed: app.cycleSpeed,
+      );
+
+  Widget _bookControls() => Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Expanded(
+            flex: 5,
+            child: PlayPauseToggle(playing: app.isOn, onTap: app.hasEpisodes ? app.togglePlay : null),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 4,
+            child: RetroSegment(children: [
+              SegmentCell(icon: Icons.replay_10_rounded, size: 28, onTap: app.hasEpisodes ? app.skipBack : null),
+              SegmentCell(icon: Icons.forward_30_rounded, size: 28, onTap: app.hasEpisodes ? app.skipForward : null),
+            ]),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 4,
+            child: RetroSegment(children: [
+              SegmentCell(icon: Icons.skip_previous_rounded, onTap: app.hasEpisodes ? app.previousEpisode : null),
+              SegmentCell(
+                icon: Icons.skip_next_rounded,
+                onTap: app.episodeIndex < app.episodes.length - 1 ? app.nextEpisode : null,
+              ),
+            ]),
+          ),
+        ],
+      );
+}
+
+/// Cast obrazovky, ktera se plynule slozi (zmensi a zmizi) a zase rozbali.
+class _Fold extends StatelessWidget {
+  const _Fold({required this.open, required this.child});
+  final bool open;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 480),
+      reverseDuration: const Duration(milliseconds: 380),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, anim) => FadeTransition(
+        opacity: anim,
+        child: SizeTransition(sizeFactor: anim, axisAlignment: -1, child: child),
+      ),
+      child: open
+          ? KeyedSubtree(key: const ValueKey(true), child: child)
+          : const SizedBox(key: ValueKey(false), width: double.infinity),
+    );
+  }
+}
+
+/// Male tlacitko na displeji (zvetseni vizualizace), styl jako prepinac obrazku.
+class _ZoomChip extends StatelessWidget {
+  const _ZoomChip({required this.icon, required this.onTap, this.big = false});
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool big;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = big ? 42.0 : 30.0;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        width: s,
+        height: s * 0.82,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.black.withValues(alpha: 0.65),
+          border: Border.all(color: RetroColors.screenFaint, width: 1.5),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 280),
+          transitionBuilder: (child, anim) => RotationTransition(
+            turns: Tween<double>(begin: -0.25, end: 0).animate(anim),
+            child: FadeTransition(opacity: anim, child: child),
+          ),
+          child: Icon(icon, key: ValueKey(icon), size: big ? 24 : 17, color: RetroColors.screenText),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBar extends StatelessWidget {
+  const _TopBar({
+    required this.title,
+    required this.placeholder,
+    required this.books,
+    required this.onAir,
+    required this.onSettings,
+    required this.onMode,
+    required this.onLogo,
+    required this.onLamp,
+  });
+
+  final String? title;
+  final String placeholder;
+  final bool books;
+  final bool onAir;
+  final VoidCallback onSettings;
+  final VoidCallback onMode;
+  final VoidCallback onLogo;
+  final VoidCallback? onLamp;
+
+  /// Sirka leve skupiny tlacitek (nastaveni + prepinac) a mezera k logu.
+  static const _sideClearance = 46.0 + 6 + 46 + 8;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, c) => _bar(context, c.maxWidth));
+  }
+
+  Widget _bar(BuildContext context, double width) {
+    // Na uzsich telefonech (vetsina Androidu) se logo zmensi, aby melo
+    // po stranach stejnou mezeru jako na iPhonu a nelepilo se na tlacitka.
+    final logoWidth = (width - 2 * _sideClearance - 12).clamp(120.0, 178.0);
+    final logoHeight = 38 * logoWidth / 178;
+    return SizedBox(
+      height: 58,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RetroButton(
+                  width: 46,
+                  height: 52,
+                  onTap: onSettings,
+                  child: const Icon(Icons.settings_outlined, size: 23),
+                ),
+                const SizedBox(width: 6),
+                ModeSwitch(books: books, onTap: onMode),
+              ],
+            ),
+          ),
+          // Logo = rozbalovaci okno se slozkami nebo knihami.
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onLogo();
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SizedBox(height: (38 - logoHeight) / 2),
+                  NightwaveLogo(books: books, width: logoWidth),
+                  SizedBox(height: 2 + (38 - logoHeight) / 2),
+                  // Pevna sirka: nazev je vzdy na stredu a sipka na stejnem miste.
+                  SizedBox(
+                    width: logoWidth < 150 ? logoWidth : 150,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 18),
+                        Expanded(
+                          child: Text(
+                            (title ?? placeholder).toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: RetroText.mono(16, color: RetroColors.textDim, spacing: 1.5),
+                          ),
+                        ),
+                        Icon(Icons.arrow_drop_down_rounded, color: RetroColors.textDim, size: 18),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: OnAirLamp(onAir: onAir, onTap: onLamp),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Logo: NIGHTWAVE v leskem chromu s cernym obrysem a pres jeho konec
+/// zarici psane FM. Hotovy obrazek (presne podle schvaleneho navrhu),
+/// ruzova verze pro radio, oranzova pro audioknihy, s plynulym prolnutim.
+class NightwaveLogo extends StatelessWidget {
+  const NightwaveLogo({super.key, required this.books, this.width = 178});
+  final bool books;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: width,
+      height: 38 * width / 178,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 450),
+        child: Image.asset(
+          books ? 'assets/logo/logo_books.png' : 'assets/logo/logo_radio.png',
+          key: ValueKey(books),
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          gaplessPlayback: true,
+        ),
+      ),
+    );
+  }
+}
