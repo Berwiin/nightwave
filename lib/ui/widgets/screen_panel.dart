@@ -163,7 +163,7 @@ class ScreenPanel extends StatelessWidget {
                         ? _TuningNoise(key: ObjectKey(tuneProfile), variant: tuneProfile.variant, signal: signal)
                         : const SizedBox.expand(),
                   ),
-                  if (station == null) _NoSignal(onTap: emptyAction, title: emptyTitle, hint: emptyHint),
+                  if (station == null) _NoSignal(onTap: emptyAction, title: emptyTitle, hint: emptyHint ?? tr('Klepni a přidej první rádia')),
                   // U radia je stav ZIVE v panelu dole a kontrolka ON AIR nahore,
                   // na obrazku zustava jen kapitola u audioknih.
                   if (station != null && bookMode)

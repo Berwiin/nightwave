@@ -47,13 +47,11 @@ class Tilt {
   }
 
   static void _onEvent(AccelerometerEvent e) {
-    // Gravitace v m/s2: x doleva/doprava, y nahoru/dolu. Bezne drzeni
-    // v ruce (y kolem -6.5) je stred.
-    // Android ma opacna znamenka nez iPhone.
-    final k = Plat.android ? -1.0 : 1.0;
+    // Zrychleni v m/s2, znamenka jsou na iPhonu i Androidu stejna: telefon
+    // na vysku ma y kladne. Bezne drzeni v ruce (y kolem 6.5) je stred.
     _aim(Offset(
-      (k * e.x / 5.5).clamp(-1.0, 1.0),
-      ((k * e.y + 6.5) / 5.5).clamp(-1.0, 1.0),
+      (e.x / 5.5).clamp(-1.0, 1.0),
+      ((6.5 - e.y) / 5.5).clamp(-1.0, 1.0),
     ));
   }
 

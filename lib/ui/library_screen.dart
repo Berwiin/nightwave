@@ -795,69 +795,6 @@ class _ModeTabs extends StatelessWidget {
   }
 }
 
-/// Rada tri skinu s nahledem barev.
-class _SkinRow extends StatelessWidget {
-  const _SkinRow({required this.selectedId, required this.onPick});
-  final String selectedId;
-  final Future<void> Function(RetroPalette) onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    // Tri skiny na radek, dalsi pokracuji na dalsim radku.
-    return LayoutBuilder(builder: (context, c) {
-      final tileW = (c.maxWidth - 16) / 3;
-      return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        for (final p in RetroPalette.all) ...[
-          SizedBox(
-            width: tileW,
-            child: GestureDetector(
-              onTap: () => onPick(p),
-              child: Container(
-                height: 66,
-                decoration: BoxDecoration(
-                  color: p.bg,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(
-                    color: p.id == selectedId ? RetroColors.teal : RetroColors.border,
-                    width: p.id == selectedId ? 3 : 2,
-                  ),
-                ),
-                padding: const EdgeInsets.all(7),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        for (final c in [p.panel, p.teal, p.amber, p.red])
-                          Container(
-                            width: 13,
-                            height: 13,
-                            margin: const EdgeInsets.symmetric(horizontal: 2),
-                            decoration: BoxDecoration(
-                              color: c,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: p.border, width: 1),
-                            ),
-                          ),
-                      ],
-                    ),
-                    Text(tr(p.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.mono(17, color: p.text)),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-    });
-  }
-}
-
 // ---------- pomocne dialogy ----------
 
 PreferredSizeWidget retroAppBar(BuildContext context, String title, {List<Widget>? actions}) {
