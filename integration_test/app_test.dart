@@ -78,8 +78,9 @@ void main() {
     await put('song2.mp3', ['Rádia', 'Itálie', 'Vice FM', '002 - Kapela - Druhá.mp3']);
     await put('cover.jpg', ['Rádia', 'Itálie', 'Vice FM', 'cover.jpg']);
     await put('ident.mp3', ['Rádia', 'Itálie', 'Vice FM', 'DJ & Idents', 'Ident 1.mp3']);
-    await put('k1.mp3', ['Audioknihy', 'Kniha', 'Kapitola 1.mp3']);
-    await put('k2.m4b', ['Audioknihy', 'Kniha', 'Kapitola 2.m4b']);
+    const kniha = 'Autor Ch. - 1. Dlouhý název - Starší vydání série';
+    await put('k1.mp3', ['Audioknihy', kniha, 'Kapitola 1.mp3']);
+    await put('k2.m4b', ['Audioknihy', kniha, 'Kapitola 2 s opravdu hodně dlouhým názvem.m4b']);
     LibraryService.rootOverride = root;
 
     final AppController app = await nw.start();
@@ -179,10 +180,36 @@ void main() {
     await run(600);
     expect(app.audio.position.inSeconds, inInclusiveRange(11, 15));
     await shot('05_audiokniha');
+    // Rychlost posuvnikem.
+    await tester.tap(find.text('1,0×').first);
+    await run(700);
+    expect(find.text('RYCHLOST ČTENÍ'), findsOneWidget);
+    await tester.drag(find.byType(Slider), const Offset(400, 0));
+    await run(300);
+    expect(app.bookSpeed, 3.0);
+    await app.seek(const Duration(seconds: 1));
+    await run(500);
+    final p0 = app.audio.position;
+    await run(2000);
+    final fast = (app.audio.position - p0).inMilliseconds / 2000;
+    log('rychlost 3x: namereno $fast');
+    expect(fast, inInclusiveRange(2.2, 3.8));
+    app.setBookSpeed(1.25);
+    await run(300);
+    expect(find.text('1,25×'), findsWidgets);
+    await shot('05b_rychlost');
+    await tester.tap(find.text('Normální rychlost'));
+    await run(300);
+    expect(app.bookSpeed, 1.0);
+    await tester.tapAt(const Offset(30, 60));
+    await run(700);
+    expect(find.text('RYCHLOST ČTENÍ'), findsNothing);
     await app.seek(const Duration(seconds: 18));
     expect(await waitFor(() => app.episodeIndex == 1, seconds: 15), isTrue, reason: 'po kapitole nejde dalsi');
     expect(app.chapterState(app.episodes[0]), -1);
     await expectPlaying('kapitola 2');
+    await run(3500);
+    await shot('05c_jezdici_nazev');
     await app.audio.pause();
 
     // 8. Zmenseni: mensi soubory, nazvy a obrazky zustanou, jde je prehrat.

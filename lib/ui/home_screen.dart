@@ -10,7 +10,9 @@ import '../core/plat.dart';
 import 'frame.dart';
 import 'library_screen.dart';
 import 'sheets.dart';
+import 'speed_sheet.dart';
 import 'theme.dart';
+import 'widgets/collection_bar.dart';
 import 'widgets/controls.dart';
 import 'widgets/now_playing.dart';
 import 'widgets/retro_button.dart';
@@ -327,8 +329,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                       child: Column(
                         children: [
                           _TopBar(
-                      title: books ? app.book?.name : app.folder?.name,
-                      placeholder: books ? tr('Přidat knihy') : tr('Přidat rádia'),
                       books: books,
                       onAir: onAir,
                       onSettings: _openLibrary,
@@ -340,7 +340,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                       onLogo: _openLogoSheet,
                       onLamp: app.hasContent ? app.powerToggle : null,
                     ),
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 8),
+                          CollectionBar(
+                            name: books ? app.book?.name : app.folder?.name,
+                            placeholder: books ? tr('Přidat knihy') : tr('Přidat rádia'),
+                            info: books ? app.book?.chapterLabel : app.folder?.countLabel,
+                            books: books,
+                            onTap: _openLogoSheet,
+                          ),
+                          const SizedBox(height: 10),
                         ],
                       ),
                     ),
@@ -636,7 +644,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         duration: app.audio.duration,
         speed: app.bookSpeed,
         onSeek: app.seek,
-        onSpeed: app.cycleSpeed,
+        onSpeed: () => showSpeedSheet(context, app),
       );
 
   Widget _bookControls() => Row(
@@ -730,8 +738,6 @@ class _ZoomChip extends StatelessWidget {
 
 class _TopBar extends StatelessWidget {
   const _TopBar({
-    required this.title,
-    required this.placeholder,
     required this.books,
     required this.onAir,
     required this.onSettings,
@@ -740,8 +746,6 @@ class _TopBar extends StatelessWidget {
     required this.onLamp,
   });
 
-  final String? title;
-  final String placeholder;
   final bool books;
   final bool onAir;
   final VoidCallback onSettings;
@@ -761,9 +765,8 @@ class _TopBar extends StatelessWidget {
     // Na uzsich telefonech (vetsina Androidu) se logo zmensi, aby melo
     // po stranach stejnou mezeru jako na iPhonu a nelepilo se na tlacitka.
     final logoWidth = (width - 2 * _sideClearance - 12).clamp(120.0, 178.0);
-    final logoHeight = 38 * logoWidth / 178;
     return SizedBox(
-      height: 58,
+      height: 56,
       child: Stack(
         alignment: Alignment.center,
         children: [
@@ -783,7 +786,7 @@ class _TopBar extends StatelessWidget {
               ],
             ),
           ),
-          // Logo = rozbalovaci okno se slozkami nebo knihami.
+          // Vyber slozky nebo knihy je v poli pod listou, logo ho otevre taky.
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () {
@@ -795,29 +798,7 @@ class _TopBar extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(height: 2 + (38 - logoHeight) / 2),
                   NightwaveLogo(books: books, width: logoWidth),
-                  SizedBox(height: 2 + (38 - logoHeight) / 2),
-                  // Pevna sirka: nazev je vzdy na stredu a sipka na stejnem miste.
-                  SizedBox(
-                    width: logoWidth < 150 ? logoWidth : 150,
-                    height: 16,
-                    child: Row(
-                      children: [
-                        const SizedBox(width: 16),
-                        Expanded(
-                          child: Text(
-                            (title ?? placeholder).toUpperCase(),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: RetroText.mono(16, color: RetroColors.textDim, spacing: 1.5),
-                          ),
-                        ),
-                        Icon(Icons.arrow_drop_down_rounded, color: RetroColors.textDim, size: 16),
-                      ],
-                    ),
-                  ),
                 ],
               ),
             ),

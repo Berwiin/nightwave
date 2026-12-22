@@ -375,7 +375,9 @@ class AppController extends ChangeNotifier {
   // ---------- audioknihy ----------
   List<RadioFolder> books = [];
   int bookIndex = 0;
-  static const speeds = [0.8, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0];
+  static const minSpeed = 0.5;
+  static const maxSpeed = 3.0;
+  static const speedStep = 0.05;
   double bookSpeed = 1.0;
 
   RadioFolder? get book => books.isEmpty ? null : books[bookIndex];
@@ -614,9 +616,11 @@ class AppController extends ChangeNotifier {
   Future<void> nextEpisode() => audio.playEpisode(episodeIndex + 1);
   Future<void> previousEpisode() => audio.skipToPrevious();
 
-  void cycleSpeed() {
-    final i = speeds.indexOf(bookSpeed);
-    bookSpeed = speeds[(i + 1) % speeds.length];
+  void setBookSpeed(double v) {
+    // Na cele petisetiny, at se neukladaji cisla jako 1.2500000001.
+    final s = ((v.clamp(minSpeed, maxSpeed) / speedStep).round() * 5) / 100;
+    if (s == bookSpeed) return;
+    bookSpeed = s;
     audio.setBookSpeed(bookSpeed);
     _prefs.setDouble('bookSpeed', bookSpeed);
     notifyListeners();

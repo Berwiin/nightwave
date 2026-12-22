@@ -29,9 +29,9 @@ class AppFrame extends StatelessWidget {
         if (w < 1 || h < 1) return const SizedBox.shrink();
         final double s;
         if (Plat.phone && w < 600) {
-          s = min(1.0, min(w / 360, (h - mq.padding.vertical) / 730));
+          s = min(1.0, min(w / 360, (h - mq.padding.vertical) / 780));
         } else {
-          s = min(w / 430, h / 860).clamp(0.4, 2.0);
+          s = min(w / 430, h / 915).clamp(0.4, 2.0);
         }
         final cw = wide ? w / s : min(w / s, 600.0);
         final ch = h / s;

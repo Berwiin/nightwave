@@ -5,6 +5,7 @@ import '../../core/l10n.dart';
 import '../../core/plat.dart';
 import '../theme.dart';
 import 'blink.dart';
+import 'marquee.dart';
 import 'retro_button.dart';
 import 'surface.dart';
 
@@ -336,7 +337,7 @@ class ChannelSelector extends StatelessWidget {
           children: [
             Text(prefix, style: RetroText.mono(22, color: RetroColors.textDim)),
             Expanded(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.mono(22)),
+              child: MarqueeText(label, style: RetroText.mono(22)),
             ),
             Icon(Icons.arrow_drop_down_rounded, color: RetroColors.text, size: 30),
           ],

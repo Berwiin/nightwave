@@ -5,7 +5,9 @@ import 'package:flutter/scheduler.dart';
 
 import '../../core/l10n.dart';
 import '../../core/models.dart';
+import '../speed_sheet.dart';
 import '../theme.dart';
+import 'marquee.dart';
 import 'surface.dart';
 
 /// Panel s nazvem stanice, blikajici teckou, "zivym" casem a spektrem.
@@ -54,11 +56,13 @@ class NowPlayingPanel extends StatelessWidget {
         children: [
           SizedBox(
             width: double.infinity,
-            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.title(24)),
+            child: MarqueeText(title, style: RetroText.title(24)),
           ),
           const SizedBox(height: 4),
-          Text(subtitle,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.mono(20, color: RetroColors.textDim)),
+          SizedBox(
+            width: double.infinity,
+            child: MarqueeText(subtitle, style: RetroText.mono(20, color: RetroColors.textDim)),
+          ),
           const SizedBox(height: 5),
           _StatusLine(state: tuning ? tr('LADÍM') : (onAir ? tr('ŽIVĚ') : tr('VYPNUTO')), live: onAir && !tuning, folderName: folderName),
           const SizedBox(height: 6),
@@ -228,7 +232,6 @@ class BookPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final speedText = '${speed == speed.roundToDouble() ? speed.toStringAsFixed(1) : speed}×';
     return Surface(
       radius: 9,
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 8),
@@ -238,33 +241,33 @@ class BookPanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: MarqueeText(
                   episode?.title ?? tr('Žádná kapitola'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: RetroText.mono(27, color: RetroColors.text),
                 ),
               ),
               const SizedBox(width: 6),
               GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: onSpeed,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
                     border: Border.all(color: RetroColors.amber, width: 1.5),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(speedText, style: RetroText.mono(18, color: RetroColors.amber)),
+                  child: Text(speedLabel(speed), style: RetroText.mono(18, color: RetroColors.amber)),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            [if (bookName != null) bookName!, chapterLabel].join(' · '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: RetroText.mono(19, color: RetroColors.textDim),
+          SizedBox(
+            width: double.infinity,
+            child: MarqueeText(
+              [if (bookName != null) bookName!, chapterLabel].join(' · '),
+              style: RetroText.mono(19, color: RetroColors.textDim),
+            ),
           ),
           const Spacer(),
           StreamBuilder<Duration>(

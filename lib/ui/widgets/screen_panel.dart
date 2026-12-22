@@ -615,8 +615,9 @@ class _LiveTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = onAir ? RetroColors.red : RetroColors.screenDim;
     return _InfoBox(
-      // Pevna sirka: LIVE i OFF AIR (nebo kapitola) stoji porad na stejnem miste.
-      width: label != null ? 150 : 96,
+      // Pevna sirka: LIVE i OFF AIR stoji porad na stejnem miste. U kapitoly
+      // podle poctu znaku, aby se vesla i treba 61/63.
+      width: label != null ? label!.length * 9.7 + 36 : 96,
       borderColor: onAir ? RetroColors.red : RetroColors.screenFaint,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

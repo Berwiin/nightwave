@@ -52,6 +52,10 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+      - name: Misto na disku
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/PyPy /opt/microsoft /opt/google /usr/share/miniconda /usr/local/share/boost /opt/az
+          df -h / | tail -1
       - uses: actions/setup-java@v4
         with: { distribution: zulu, java-version: '21' }
       - uses: subosito/flutter-action@v2
@@ -68,14 +72,12 @@ jobs:
       # Gradle a emulator najednou se do pameti nevejdou: zkusebni verzi
       # sestavit napred a Gradle pak ukoncit.
       - run: |
+          rm -rf build/app; df -h / | tail -1
           perl -pi -e 's/-Xmx\d+G/-Xmx3G/; s/MaxMetaspaceSize=\d+G/MaxMetaspaceSize=1G/' android/gradle.properties
           grep jvmargs android/gradle.properties
           flutter build apk --debug --target integration_test/app_test.dart --target-platform android-x64 --dart-define=SHOTS=/sdcard/Pictures/nw
           android/gradlew -p android --stop
-      - name: Misto na disku pro emulator
-        run: |
-          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules &
-          rm -rf build/app/intermediates/merged_native_libs; wait; free -m; df -h / | tail -1
+          rm -rf build/app/intermediates/merged_native_libs; df -h / | tail -1; free -m
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

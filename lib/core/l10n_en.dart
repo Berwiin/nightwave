@@ -564,4 +564,10 @@ const enTexts = <String, String>{
       'Laser',
   'Čekám na rozbor zvuku…':
       'Waiting for sound analysis…',
+  'Vybrat audioknihu': 'Choose an audiobook',
+  'Vybrat složku s rádii': 'Choose a station folder',
+  'RYCHLOST ČTENÍ': 'READING SPEED',
+  'pomalu': 'slow',
+  'rychle': 'fast',
+  'Normální rychlost': 'Normal speed',
 };
