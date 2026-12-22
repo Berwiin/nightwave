@@ -129,6 +129,14 @@ class AudioAnalyzer {
     }
   }
 
+  /// Mac a Windows: okno pres celou obrazovku a zpet.
+  static Future<void> setFullScreen(bool on) async {
+    try {
+      if (Platform.isWindows) return WindowsNative.setFullScreen(on);
+      if (Platform.isMacOS) await _channel.invokeMethod<void>('fullScreen', {'on': on});
+    } catch (_) {}
+  }
+
   /// Android: cesta ke slozce Nightwave v ulozisti telefonu, "" kdyz k ni
   /// aplikace jeste nema povoleny pristup, null kdyz to neni potreba.
   static Future<String?> storage() async {

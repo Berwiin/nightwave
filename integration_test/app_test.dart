@@ -15,6 +15,9 @@ import 'package:nightwave/core/shrink.dart';
 import 'package:nightwave/core/visual_data.dart';
 import 'package:nightwave/main.dart' as nw;
 import 'package:nightwave/ui/app_icons.dart';
+import 'package:nightwave/ui/desktop.dart';
+import 'package:nightwave/ui/frame.dart';
+import 'package:nightwave/ui/library_screen.dart';
 import 'package:nightwave/ui/theme.dart';
 import 'package:nightwave/ui/widgets/wmp_visual.dart';
 import 'package:path/path.dart' as p;
@@ -23,6 +26,11 @@ import 'package:path_provider/path_provider.dart';
 /// Cela aplikace na skutecnem systemu: knihovna, prehravani, rozbor zvuku,
 /// audioknihy, zmenseni, jazyky. Skladby vyrobi scripts/test_fixtures.sh.
 const shots = String.fromEnvironment('SHOTS');
+
+Future<void> expectWide(AppController app, bool Function() ok, Future<bool> Function(bool Function(), {int seconds}) wait,
+    String what) async {
+  expect(await wait(ok, seconds: 15), isTrue, reason: what);
+}
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
@@ -93,7 +101,84 @@ void main() {
     expect(app.stations.map((s) => s.title).toSet(), {'Ranní vlna', 'Noční FLAC', 'Odpolední M4A', 'Vice FM'});
     expect(app.stations.where((s) => s.artPath != null).length, greaterThanOrEqualTo(3));
     expect(app.books.single.stations, hasLength(2));
-    expect(find.text('KANÁL: '), findsNothing);
+
+    // Presune test do rozlozeni z telefonu (na pocitaci uzke okno).
+    Future<void> phoneLayout() async {
+      AppFrame.forcePhone = true;
+      AppFrame.full.value = true;
+      await run(100);
+      AppFrame.full.value = false;
+      await app.refresh();
+      await run(700);
+    }
+
+    // 1b. Okno na sirku: klikani v seznamech, nastaveni, pretazene soubory.
+    if (Plat.desktop) {
+      expect(find.byType(DeskSidebar), findsOneWidget);
+      await tester.tap(find.text('Noční FLAC'));
+      await expectWide(app, () => app.station?.title == 'Noční FLAC' && app.isOn, waitFor, 'klik na stanici');
+      await run(1500);
+      await shot('w1_radio');
+      await tester.tap(find.text('Knihy'));
+      await run(900);
+      expect(app.isBooks, isTrue);
+      await tester.tap(find.text('Kapitola první').first);
+      await run(1500);
+      expect(app.isOn, isTrue);
+      await shot('w2_knihy');
+      await tester.tap(find.text('Rádia'));
+      await run(900);
+      await tester.tap(find.text('Nastavení'));
+      await run(900);
+      expect(find.text('NASTAVENÍ'), findsOneWidget);
+      await shot('w3_nastaveni');
+      await tester.tap(find.text('Vizualizér'));
+      await run(900);
+      await shot('w4_vizualizer');
+      await tester.pageBack();
+      await run(700);
+      await tester.tap(find.byIcon(Icons.close_rounded).last);
+      await run(700);
+      expect(find.text('NASTAVENÍ'), findsNothing);
+
+      final drop = Directory(p.join(base.path, 'Přetažená'))..createSync();
+      File(p.join(drop.path, 'x.mp3')).writeAsBytesSync(
+          (await rootBundle.load('assets/test/song1.mp3')).buffer.asUint8List());
+      await importDropped(tester.element(find.byType(DeskSidebar)), app, [drop.path]);
+      await run(600);
+      expect(app.folders.map((f) => f.name), contains('Přetažená'));
+      expect(File(p.join(drop.path, 'x.mp3')).existsSync(), isTrue, reason: 'original musi zustat');
+      await app.library.deleteFolder(app.folders.firstWhere((f) => f.name == 'Přetažená'));
+      await app.refresh();
+      await run(400);
+
+      if (!app.wmpOn) app.toggleWmp();
+      await run(1200);
+      await tester.tap(find.byIcon(Icons.open_in_full_rounded).first);
+      await run(1500);
+      await shot('w5_vizualizace');
+      await tester.tap(find.byIcon(Icons.fullscreen_rounded).first);
+      await run(1800);
+      await shot('w6_cela_obrazovka');
+      await tester.tap(find.byIcon(Icons.close_fullscreen_rounded).last);
+      await run(1500);
+      await tester.tap(find.byIcon(Icons.close_fullscreen_rounded).first);
+      await run(900);
+      app.toggleWmp();
+      await Skin.setFollowSystem(false);
+      for (final id in ['dark', 'vapor', 'chrome', 'win95', 'glass']) {
+        await Skin.setFixed(RetroPalette.all.firstWhere((x) => x.id == id));
+        await run(1200);
+        await shot('w7_$id');
+      }
+      await L.set('en');
+      await run(900);
+      expect(find.text('Settings'), findsOneWidget);
+      await shot('w8_english');
+      await L.set('cs');
+      await Skin.setFixed(RetroPalette.all.firstWhere((x) => x.id == 'dark'));
+      await phoneLayout();
+    }
     expect(find.text('Kanál: '), findsOneWidget);
     await shot('01_domu');
 

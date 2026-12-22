@@ -33,12 +33,6 @@ class _SpeedPanel extends StatelessWidget {
     const min = AppController.minSpeed;
     const max = AppController.maxSpeed;
     final v = app.bookSpeed;
-    Widget step(IconData icon, double by) => RetroButton(
-          width: 54,
-          height: 54,
-          onTap: (by < 0 ? v > min + 0.001 : v < max - 0.001) ? () => app.setBookSpeed(v + by) : null,
-          child: Icon(icon, size: 26),
-        );
     return Container(
       decoration: BoxDecoration(
         color: RetroColors.panel,
@@ -59,34 +53,7 @@ class _SpeedPanel extends StatelessWidget {
           const SizedBox(height: 14),
           Text(speedLabel(v), style: RetroText.mono(58, color: RetroColors.amber)),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              step(Icons.remove_rounded, -AppController.speedStep),
-              Expanded(
-                child: SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    activeTrackColor: RetroColors.amber,
-                    inactiveTrackColor: RetroColors.borderDim,
-                    activeTickMarkColor: Colors.transparent,
-                    inactiveTickMarkColor: Colors.transparent,
-                    thumbColor: RetroColors.text,
-                    overlayColor: RetroColors.amber.withValues(alpha: 0.15),
-                    trackHeight: 8,
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 13),
-                  ),
-                  child: Slider(
-                    min: min,
-                    max: max,
-                    divisions: ((max - min) / AppController.speedStep).round(),
-                    value: v.clamp(min, max),
-                    semanticFormatterCallback: speedLabel,
-                    onChanged: app.setBookSpeed,
-                  ),
-                ),
-              ),
-              step(Icons.add_rounded, AppController.speedStep),
-            ],
-          ),
+          SpeedSlider(app: app),
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -104,6 +71,56 @@ class _SpeedPanel extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Posuvnik s tlacitky minus a plus (v nabidce i v okne na pocitaci).
+class SpeedSlider extends StatelessWidget {
+  const SpeedSlider({super.key, required this.app, this.compact = false});
+  final AppController app;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    const min = AppController.minSpeed;
+    const max = AppController.maxSpeed;
+    final v = app.bookSpeed;
+    final size = compact ? 40.0 : 54.0;
+    Widget step(IconData icon, double by) => RetroButton(
+          width: size,
+          height: size,
+          onTap: (by < 0 ? v > min + 0.001 : v < max - 0.001) ? () => app.setBookSpeed(v + by) : null,
+          child: Icon(icon, size: compact ? 20 : 26),
+        );
+    return Row(
+      children: [
+        step(Icons.remove_rounded, -AppController.speedStep),
+        Expanded(
+          child: SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              activeTrackColor: RetroColors.amber,
+              inactiveTrackColor: RetroColors.borderDim,
+              activeTickMarkColor: Colors.transparent,
+              inactiveTickMarkColor: Colors.transparent,
+              thumbColor: RetroColors.text,
+              overlayColor: RetroColors.amber.withValues(alpha: 0.15),
+              trackHeight: compact ? 6 : 8,
+              thumbShape: RoundSliderThumbShape(enabledThumbRadius: compact ? 9 : 13),
+              overlayShape: compact ? const RoundSliderOverlayShape(overlayRadius: 16) : null,
+            ),
+            child: Slider(
+              min: min,
+              max: max,
+              divisions: ((max - min) / AppController.speedStep).round(),
+              value: v.clamp(min, max),
+              semanticFormatterCallback: speedLabel,
+              onChanged: app.setBookSpeed,
+            ),
+          ),
+        ),
+        step(Icons.add_rounded, AppController.speedStep),
+      ],
     );
   }
 }

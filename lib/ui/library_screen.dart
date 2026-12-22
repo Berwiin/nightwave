@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:audio_analyzer/audio_analyzer.dart';
 import 'package:flutter/material.dart';
 
@@ -16,32 +18,20 @@ import 'app_icons.dart';
 
 /// Sprava knihovny: slozky a jejich radia.
 class LibraryScreen extends StatelessWidget {
-  const LibraryScreen({super.key, required this.app, this.books = false});
+  const LibraryScreen({super.key, required this.app, this.books = false, this.onClose});
+
+  /// Zavrit okno nastaveni (jen na sirku, kde je nastaveni samostatne okno).
+  final VoidCallback? onClose;
   final AppController app;
 
   /// True: sprava audioknih, false: sprava radii.
   final bool books;
 
-  Future<void> _newFolder(BuildContext context) async {
-    final name = await askName(
-      context,
-      title: books ? tr('Nová audiokniha') : tr('Nová složka'),
-      hint: books ? tr('Název knihy') : tr('Třeba Itálie nebo Noc'),
-      validate: app.library.validateName,
-    );
-    if (name == null) return;
-    try {
-      await app.library.createFolder(name, book: books);
-      await app.refresh();
-    } catch (e) {
-      if (context.mounted) _toast(context, tr('Složku nelze vytvořit: {0}', [_msg(e)]));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: retroAppBar(context, books ? tr('AUDIOKNIHY') : tr('RÁDIA')),
+      appBar: retroAppBar(context, onClose != null ? tr('NASTAVENÍ') : (books ? tr('AUDIOKNIHY') : tr('RÁDIA')),
+          onClose: onClose),
       body: ListenableBuilder(
         listenable: app,
         builder: (context, _) {
@@ -78,7 +68,7 @@ class LibraryScreen extends StatelessWidget {
             const SizedBox(height: 16),
             RetroButton(
               height: 58,
-              onTap: () => _newFolder(context),
+              onTap: () => createCollection(context, app, books: books),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -121,6 +111,116 @@ class LibraryScreen extends StatelessWidget {
   }
 }
 
+// ---------- akce s knihovnou (telefon i okno na pocitaci) ----------
+
+Future<void> createCollection(BuildContext context, AppController app, {required bool books}) async {
+  final name = await askName(
+    context,
+    title: books ? tr('Nová audiokniha') : tr('Nová složka'),
+    hint: books ? tr('Název knihy') : tr('Třeba Itálie nebo Noc'),
+    validate: app.library.validateName,
+  );
+  if (name == null) return;
+  try {
+    await app.library.createFolder(name, book: books);
+    await app.refresh();
+  } catch (e) {
+    if (context.mounted) _toast(context, tr('Složku nelze vytvořit: {0}', [_msg(e)]));
+  }
+}
+
+void _imported(BuildContext context, AppController app, int n, bool books) {
+  if (!app.pop('import')) return;
+  _toast(
+    context,
+    books
+        ? (n == 1 ? tr('Přidána 1 kapitola') : tr('Přidáno kapitol: {0}', [n]))
+        : (n == 1 ? tr('Přidáno 1 rádio') : tr('Přidáno rádií: {0}', [n])),
+  );
+}
+
+/// Vybere soubory a prida je do slozky.
+Future<void> importFiles(BuildContext context, AppController app, RadioFolder f, {required bool books}) async {
+  try {
+    final n = await app.library.importInto(f);
+    if (n == 0) return;
+    await app.refresh();
+    if (context.mounted) _imported(context, app, n, books);
+  } catch (e) {
+    if (context.mounted) _toast(context, tr('Import selhal: {0}', [_msg(e)]));
+  }
+}
+
+/// Soubory a slozky pretazene do okna.
+Future<void> importDropped(BuildContext context, AppController app, List<String> paths) async {
+  final books = app.isBooks;
+  try {
+    var n = 0;
+    final files = <String>[];
+    for (final path in paths) {
+      if (Directory(path).existsSync()) {
+        n += await app.library.importDirectory(path, book: books);
+      } else {
+        files.add(path);
+      }
+    }
+    if (files.isNotEmpty) {
+      var f = books ? app.book : app.folder;
+      if (f == null) {
+        // Prvni soubory do prazdne knihovny: slozku zalozit samo.
+        await app.library.createFolder('Nightwave', book: books);
+        await app.refresh();
+        f = books ? app.book : app.folder;
+      }
+      if (f != null) n += await app.library.importPaths(f.path, files);
+    }
+    if (n == 0) return;
+    await app.refresh();
+    if (context.mounted) _imported(context, app, n, books);
+  } catch (e) {
+    if (context.mounted) _toast(context, tr('Import selhal: {0}', [_msg(e)]));
+  }
+}
+
+Future<void> renameCollection(BuildContext context, AppController app, RadioFolder f,
+    {void Function(String name)? onRenamed}) async {
+  final name =
+      await askName(context, title: tr('Přejmenovat složku'), initial: f.name, validate: app.library.validateName);
+  if (name == null || name == f.name) return;
+  try {
+    await app.library.renameFolder(f, name);
+    onRenamed?.call(name);
+    await app.refresh();
+  } catch (e) {
+    if (context.mounted) _toast(context, tr('Nelze přejmenovat: {0}', [_msg(e)]));
+  }
+}
+
+Future<bool> deleteCollection(BuildContext context, AppController app, RadioFolder f, {required bool books}) async {
+  final ok = await confirm(
+      context,
+      books ? tr('Smazat knihu „{0}“?', [f.name]) : tr('Smazat složku „{0}“?', [f.name]),
+      books
+          ? tr('Smažou se všechny kapitoly ({0}). Tohle nejde vrátit.', [f.chapterLabel])
+          : tr('Smažou se i všechna rádia v ní ({0}). Tohle nejde vrátit.', [f.countLabel]));
+  if (!ok) return false;
+  await app.library.deleteFolder(f);
+  await app.refresh();
+  return true;
+}
+
+Future<void> deleteTrack(BuildContext context, AppController app, Station s, {required bool books}) async {
+  final ok = await confirm(
+      context,
+      books ? tr('Smazat kapitolu „{0}“?', [s.title]) : tr('Smazat rádio „{0}“?', [s.title]),
+      Plat.desktop
+          ? tr('Soubor se smaže z počítače. Tohle nejde vrátit.')
+          : tr('Soubor se smaže z telefonu. Tohle nejde vrátit.'));
+  if (!ok) return;
+  await app.library.deleteStation(s);
+  await app.refresh();
+}
+
 /// Obsah jedne slozky: stanice, import, prejmenovani, smazani.
 class FolderScreen extends StatefulWidget {
   const FolderScreen({super.key, required this.app, required this.folderName, this.books = false});
@@ -148,62 +248,23 @@ class _FolderScreenState extends State<FolderScreen> {
     final f = folder;
     if (f == null) return;
     setState(() => _busy = true);
-    try {
-      final n = await app.library.importInto(f);
-      if (n > 0) {
-        await app.refresh();
-        if (mounted && app.pop('import')) {
-          _toast(
-            context,
-            widget.books
-                ? (n == 1 ? tr('Přidána 1 kapitola') : tr('Přidáno kapitol: {0}', [n]))
-                : (n == 1 ? tr('Přidáno 1 rádio') : tr('Přidáno rádií: {0}', [n])),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) _toast(context, tr('Import selhal: {0}', [_msg(e)]));
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await importFiles(context, app, f, books: widget.books);
+    if (mounted) setState(() => _busy = false);
   }
 
   Future<void> _rename() async {
     final f = folder;
     if (f == null) return;
-    final name = await askName(context, title: tr('Přejmenovat složku'), initial: f.name, validate: app.library.validateName);
-    if (name == null || name == f.name) return;
-    try {
-      await app.library.renameFolder(f, name);
-      _name = name;
-      await app.refresh();
-    } catch (e) {
-      if (mounted) _toast(context, tr('Nelze přejmenovat: {0}', [_msg(e)]));
-    }
+    await renameCollection(context, app, f, onRenamed: (n) => _name = n);
   }
 
   Future<void> _deleteFolder() async {
     final f = folder;
     if (f == null) return;
-    final ok = await confirm(
-        context,
-        widget.books ? tr('Smazat knihu „{0}“?', [f.name]) : tr('Smazat složku „{0}“?', [f.name]),
-        widget.books
-            ? tr('Smažou se všechny kapitoly ({0}). Tohle nejde vrátit.', [f.chapterLabel])
-            : tr('Smažou se i všechna rádia v ní ({0}). Tohle nejde vrátit.', [f.countLabel]));
-    if (!ok) return;
-    await app.library.deleteFolder(f);
-    await app.refresh();
-    if (mounted) Navigator.of(context).pop();
+    if (await deleteCollection(context, app, f, books: widget.books) && mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _deleteStation(Station s) async {
-    final ok = await confirm(context, widget.books ? tr('Smazat kapitolu „{0}“?', [s.title]) : tr('Smazat rádio „{0}“?', [s.title]), 
-        Plat.desktop ? tr('Soubor se smaže z počítače. Tohle nejde vrátit.') : tr('Soubor se smaže z telefonu. Tohle nejde vrátit.'));
-    if (!ok) return;
-    await app.library.deleteStation(s);
-    await app.refresh();
-  }
+  Future<void> _deleteStation(Station s) => deleteTrack(context, app, s, books: widget.books);
 
   @override
   Widget build(BuildContext context) {
@@ -797,8 +858,9 @@ class _ModeTabs extends StatelessWidget {
 
 // ---------- pomocne dialogy ----------
 
-PreferredSizeWidget retroAppBar(BuildContext context, String title, {List<Widget>? actions}) {
+PreferredSizeWidget retroAppBar(BuildContext context, String title, {List<Widget>? actions, VoidCallback? onClose}) {
   return AppBar(
+    leading: onClose == null ? null : IconButton(icon: const Icon(Icons.close_rounded), onPressed: onClose),
     backgroundColor: RetroColors.bg,
     surfaceTintColor: Colors.transparent,
     elevation: 0,

@@ -92,6 +92,16 @@ public class AudioAnalyzerPlugin: NSObject, FlutterPlugin {
       return
     }
     #else
+    if call.method == "fullScreen" {
+      let on = ((call.arguments as? [String: Any])?["on"] as? Bool) ?? false
+      if let w = NSApplication.shared.windows.first(where: { $0.contentViewController is FlutterViewController }),
+        w.styleMask.contains(.fullScreen) != on
+      {
+        w.toggleFullScreen(nil)
+      }
+      result(nil)
+      return
+    }
     if call.method == "setIcon" {
       // Mac: ikona v Docku, dokud aplikace bezi (Dart ji po startu nastavi znovu).
       let bytes = ((call.arguments as? [String: Any])?["png"] as? FlutterStandardTypedData)?.data

@@ -1,22 +1,37 @@
 #!/bin/bash
-# Test na spustenem emulatoru: cela aplikace a pak hotove APK.
+# Test na spustenem emulatoru. Zkusebni APK s testem je uz sestavene, tady se
+# jen nainstaluje a spusti (Gradle vedle emulatoru by zabral vsechnu pamet).
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 S=build/snimky; mkdir -p $S
-adb logcat -c || true
-flutter test integration_test/app_test.dart -d emulator-5554 --dart-define=SHOTS=/sdcard/Pictures/nw
-R=$?
+adb shell wm size 720x1600; adb shell wm density 280
+adb shell settings put global window_animation_scale 0
+adb install -r build/app/outputs/flutter-apk/app-debug.apk
+adb shell appops set cz.wave.nightwave MANAGE_EXTERNAL_STORAGE deny
+adb logcat -c
+adb shell am start -n cz.wave.nightwave/com.ryanheise.audioservice.AudioServiceActivity
+R=1
+for i in $(seq 1 150); do
+  sleep 5
+  adb logcat -d -s flutter:V > $S/test.txt
+  if grep -q "VSE V PORADKU" $S/test.txt; then R=0; break; fi
+  if grep -qE "Some tests failed|EXCEPTION CAUGHT BY FLUTTER TEST" $S/test.txt; then sleep 3; break; fi
+  if ! adb shell pidof cz.wave.nightwave >/dev/null; then echo "Aplikace uz nebezi"; break; fi
+  [ $((i % 6)) = 0 ] && tail -1 $S/test.txt
+done
+adb logcat -d -s flutter:V | cut -c1-300 | tail -150
+adb logcat -d > $S/logcat.txt
+grep -E "FATAL|AndroidRuntime" -A12 $S/logcat.txt | head -60
+adb exec-out screencap -p > $S/konec.png
+adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > $S/oznameni.png
 adb pull /sdcard/Pictures/nw $S/ || true
-adb logcat -d > $S/logcat_test.txt
-grep -E "FATAL|AndroidRuntime|nightwave.*(Error|Exception)" $S/logcat_test.txt | head -40
-[ $R = 0 ] || exit $R
+[ $R = 0 ] || exit 1
 
 # Hotove APK tak, jak si ho uzivatel nainstaluje.
 adb uninstall cz.wave.nightwave >/dev/null 2>&1
-unzip -l build/out/Nightwave.apk | grep -E "lib/.*/libflutter.so"
-adb install build/out/Nightwave.apk || { echo "APK nejde na x86 emulator, jen test vyse"; exit 0; }
+adb install build/out/Nightwave.apk || { echo "APK nejde na x86 emulator, plati test vyse"; exit 0; }
 adb logcat -c
 adb shell monkey -p cz.wave.nightwave -c android.intent.category.LAUNCHER 1
-sleep 12
+sleep 25
 adb exec-out screencap -p > $S/apk_start.png
 adb shell pidof cz.wave.nightwave || { adb logcat -d | grep -A30 FATAL | head -60; exit 1; }

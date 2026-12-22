@@ -429,3 +429,25 @@ NW_API int nw_set_icon(const uint8_t* png, int size) {
   big = icon;
   return 1;
 }
+
+// Okno pres celou obrazovku (bez ramecku) a zpet na puvodni misto.
+NW_API void nw_full_screen(int on) {
+  HWND w = NwMainWindow();
+  if (!w) return;
+  static WINDOWPLACEMENT placement = {sizeof(WINDOWPLACEMENT)};
+  static bool full = false;
+  if ((on != 0) == full) return;
+  const LONG_PTR style = GetWindowLongPtrW(w, GWL_STYLE);
+  if (on) {
+    MONITORINFO mi = {sizeof(mi)};
+    if (!GetWindowPlacement(w, &placement) || !GetMonitorInfoW(MonitorFromWindow(w, MONITOR_DEFAULTTOPRIMARY), &mi)) return;
+    SetWindowLongPtrW(w, GWL_STYLE, style & ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW));
+    SetWindowPos(w, HWND_TOP, mi.rcMonitor.left, mi.rcMonitor.top, mi.rcMonitor.right - mi.rcMonitor.left,
+                 mi.rcMonitor.bottom - mi.rcMonitor.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+  } else {
+    SetWindowLongPtrW(w, GWL_STYLE, style | WS_OVERLAPPEDWINDOW);
+    SetWindowPlacement(w, &placement);
+    SetWindowPos(w, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+  }
+  full = on != 0;
+}

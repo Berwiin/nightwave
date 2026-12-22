@@ -391,8 +391,8 @@ class _PlayPauseToggleState extends State<PlayPauseToggle> {
           ),
         );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return ClickArea(
+      enabled: enabled,
       onTapDown: enabled ? (_) => setState(() => _down = true) : null,
       onTapCancel: enabled ? () => setState(() => _down = false) : null,
       onTapUp: enabled

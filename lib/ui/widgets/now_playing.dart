@@ -228,7 +228,9 @@ class BookPanel extends StatelessWidget {
   final Duration? duration;
   final double speed;
   final ValueChanged<Duration> onSeek;
-  final VoidCallback onSpeed;
+
+  /// Null = stitek s rychlosti se neukaze (okno na sirku ma posuvnik v pultu).
+  final VoidCallback? onSpeed;
 
   @override
   Widget build(BuildContext context) {
@@ -246,8 +248,8 @@ class BookPanel extends StatelessWidget {
                   style: RetroText.mono(27, color: RetroColors.text),
                 ),
               ),
-              const SizedBox(width: 6),
-              GestureDetector(
+              if (onSpeed != null) const SizedBox(width: 6),
+              if (onSpeed != null) GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: onSpeed,
                 child: Container(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:audio_analyzer/audio_analyzer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import '../core/app_controller.dart';
 import '../core/plat.dart';
 import 'frame.dart';
 import 'library_screen.dart';
+import 'desktop.dart';
 import 'sheets.dart';
 import 'speed_sheet.dart';
 import 'theme.dart';
@@ -66,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   void _onApp() {
     if (_view == 0 || _zoomable || !mounted) return;
     if (_view == 2) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (_view == 2 && Plat.desktop) AudioAnalyzer.setFullScreen(false);
     AppFrame.full.value = false;
     _fullUiTimer?.cancel();
     _fullCtl.value = 0;
@@ -104,6 +107,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     _viewBeforeFull = _view == 2 ? _viewBeforeFull : _view;
     setState(() => _view = 2);
     AppFrame.full.value = true;
+    if (Plat.desktop) AudioAnalyzer.setFullScreen(true);
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _fullCtl.forward(from: 0);
     _pokeFullUi();
@@ -114,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     HapticFeedback.selectionClick();
     _fullUiTimer?.cancel();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (Plat.desktop) AudioAnalyzer.setFullScreen(false);
     await _fullCtl.reverse();
     AppFrame.full.value = false;
     if (!mounted) return;
@@ -254,6 +259,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   }
 
   void _openLibrary() {
+    if (AppFrame.isWide(context)) {
+      showSettingsWindow(context, app);
+      return;
+    }
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LibraryScreen(app: app, books: app.isBooks)));
   }
 
@@ -320,6 +329,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
               }
               final books = app.isBooks;
               final onAir = app.isOn;
+              if (AppFrame.isWide(context)) return DeskDrop(app: app, child: _wideBody(books, onAir));
               return Padding(
                 padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
                 child: Column(
@@ -332,11 +342,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                       books: books,
                       onAir: onAir,
                       onSettings: _openLibrary,
-                      onMode: () {
-                        app.toggleMode();
-                        // Po dobehnuti animace sklo prepocita, co je za nim.
-                        Future<void>.delayed(const Duration(milliseconds: 600), GlassBg.nudge);
-                      },
+                      onMode: _toggleMode,
                       onLogo: _openLogoSheet,
                       onLamp: app.hasContent ? app.powerToggle : null,
                     ),
@@ -386,6 +392,118 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         ),
     );
   }
+
+  void _toggleMode() {
+    app.toggleMode();
+    // Po dobehnuti animace sklo prepocita, co je za nim.
+    Future<void>.delayed(const Duration(milliseconds: 600), GlassBg.nudge);
+  }
+
+  /// Okno na sirku: vlevo slozky, vedle skladby, vpravo velky displej
+  /// a pres celou sirku dole ovladaci pult.
+  Widget _wideBody(bool books, bool onAir) {
+    final focus = !books && _focusLayout;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+      child: Column(
+        children: [
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SideFold(
+                  open: !focus,
+                  width: 266,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 14),
+                    child: DeskSidebar(app: app, onSettings: _openLibrary, onMode: _toggleMode),
+                  ),
+                ),
+                SideFold(
+                  open: !focus,
+                  width: 344,
+                  child: Padding(padding: const EdgeInsets.only(right: 14), child: DeskList(app: app)),
+                ),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 420),
+                    layoutBuilder: (current, previous) => Stack(
+                      fit: StackFit.expand,
+                      children: [...previous, if (current != null) current],
+                    ),
+                    child: KeyedSubtree(key: ValueKey(books), child: books ? _bookScreen() : _radioScreen()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 146,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(width: 252, child: _wideTransport(books, onAir)),
+                const SizedBox(width: 14),
+                Expanded(child: books ? _bookPanel() : _radioPanel()),
+                const SizedBox(width: 14),
+                SizedBox(
+                  width: 316,
+                  child: books
+                      ? DeskSpeed(app: app)
+                      : Column(
+                          children: [
+                            _presets(),
+                            const Expanded(child: Center(child: SpeakerGrille())),
+                          ],
+                        ),
+                ),
+                const SizedBox(width: 14),
+                SizedBox(width: 62, child: _volumeBar()),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _wideTransport(bool books, bool onAir) => Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Row(
+            children: [
+              Expanded(child: PlayPauseToggle(playing: onAir, onTap: app.hasContent ? app.togglePlay : null)),
+              const SizedBox(width: 10),
+              OnAirLamp(onAir: onAir, onTap: app.hasContent ? app.powerToggle : null),
+            ],
+          ),
+          if (books)
+            RetroSegment(children: [
+              SegmentCell(icon: Icons.skip_previous_rounded, onTap: app.hasEpisodes ? app.previousEpisode : null),
+              SegmentCell(icon: Icons.replay_10_rounded, size: 27, onTap: app.hasEpisodes ? app.skipBack : null),
+              SegmentCell(icon: Icons.forward_30_rounded, size: 27, onTap: app.hasEpisodes ? app.skipForward : null),
+              SegmentCell(
+                icon: Icons.skip_next_rounded,
+                onTap: app.episodeIndex < app.episodes.length - 1 ? app.nextEpisode : null,
+              ),
+            ])
+          else
+            RetroSegment(children: [
+              SegmentCell(icon: Icons.skip_previous_rounded, onTap: app.stations.length > 1 ? app.previous : null),
+              SegmentCell(icon: Icons.skip_next_rounded, onTap: app.stations.length > 1 ? app.next : null),
+            ]),
+        ],
+      );
+
+  Widget _volumeBar() => VolumeBar(
+        phone: app.volume,
+        app: app.appVolume,
+        appSelected: app.volumeIsApp,
+        onPhone: app.setVolume,
+        onApp: app.setAppVolume,
+        onSelect: app.setVolumeTarget,
+      );
 
   /// Vse pod hornim panelem pro dany rezim. V rezimu "jen vizualizace" se
   /// ostatni plynule slozi a z panelu s informacemi zbyde prehrat/pauza.
@@ -450,14 +568,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
               const SizedBox(width: 10),
               SizedBox(
                 width: 58,
-                child: VolumeBar(
-                  phone: app.volume,
-                  app: app.appVolume,
-                  appSelected: app.volumeIsApp,
-                  onPhone: app.setVolume,
-                  onApp: app.setAppVolume,
-                  onSelect: app.setVolumeTarget,
-                ),
+                child: _volumeBar(),
               ),
             ],
           ),
@@ -644,7 +755,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         duration: app.audio.duration,
         speed: app.bookSpeed,
         onSeek: app.seek,
-        onSpeed: () => showSpeedSheet(context, app),
+        onSpeed: AppFrame.isWide(context) ? null : () => showSpeedSheet(context, app),
       );
 
   Widget _bookControls() => Row(

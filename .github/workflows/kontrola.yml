@@ -113,6 +113,9 @@ jobs:
       - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
       # Server nema zvukovou kartu, bez ni by se prehravani neposouvalo.
       - uses: LABSN/sound-ci-helpers@v1
+      - run: Set-DisplayResolution -Width 1600 -Height 1000 -Force
+        shell: powershell
+        continue-on-error: true
       - run: flutter test integration_test/app_test.dart -d windows --dart-define=SHOTS="$(cygpath -m "$PWD")/build/snimky"
       - name: Hotova aplikace se spusti
         if: always()

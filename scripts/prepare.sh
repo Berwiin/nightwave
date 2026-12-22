@@ -75,9 +75,9 @@ macos)
   perl -pi -e 's/MACOSX_DEPLOYMENT_TARGET = 1\d\.\d+;/MACOSX_DEPLOYMENT_TARGET = 11.0;/g' macos/Runner.xcodeproj/project.pbxproj
   rm -rf macos/Runner/Assets.xcassets/AppIcon.appiconset
   cp -R platform/macos/AppIcon.appiconset macos/Runner/Assets.xcassets/
-  # Okno na vysku jako telefon, poloha a velikost se pamatuje.
+  # Okno na sirku, poloha a velikost se pamatuje.
   W=macos/Runner/MainFlutterWindow.swift
-  perl -0pi -e 's/(self\.setFrame\(windowFrame, display: true\))/$1\n    let area = NSScreen.main?.visibleFrame ?? windowFrame\n    let tall = min(900, area.height - 40)\n    self.setContentSize(NSSize(width: tall \/ 2, height: tall))\n    self.contentMinSize = NSSize(width: 300, height: 600)\n    self.title = "Nightwave"\n    self.center()\n    self.setFrameAutosaveName("Nightwave")/' $W
+  perl -0pi -e 's/(self\.setFrame\(windowFrame, display: true\))/$1\n    let area = NSScreen.main?.visibleFrame ?? windowFrame\n    let wide = min(1320, area.width - 60)\n    let tall = min(840, area.height - 60)\n    self.setContentSize(NSSize(width: wide, height: tall))\n    self.contentMinSize = NSSize(width: 360, height: 560)\n    self.title = "Nightwave"\n    self.center()\n    self.setFrameAutosaveName("Nightwave")/' $W
   need $W 'setFrameAutosaveName'
   flutter pub get
   if [ -f macos/Podfile ]; then perl -pi -e "s/^#?\s*platform :osx.*/platform :osx, '11.0'/" macos/Podfile; fi
@@ -88,10 +88,10 @@ windows)
   cp platform/windows/app_icon.ico windows/runner/resources/app_icon.ico
   RC=windows/runner/Runner.rc
   perl -pi -e 's/"nightwave\.exe"/"Nightwave.exe"/g; s/"nightwave"/"Nightwave"/g; s/"cz\.wave"/"Nightwave"/g' $RC
-  # Okno na vysku jako telefon uprostred obrazovky, i na malem notebooku cele.
+  # Okno na sirku uprostred obrazovky, i na malem notebooku cele.
   MC=windows/runner/main.cpp
   perl -pi -e 's/L"nightwave"/L"Nightwave"/' $MC
-  perl -0pi -e 's/  Win32Window::Point origin\([^)]*\);\s*Win32Window::Size size\([^)]*\);/  RECT area = {0, 0, 1920, 1040};\n  ::SystemParametersInfoW(SPI_GETWORKAREA, 0, &area, 0);\n  const double scale = ::GetDpiForSystem() \/ 96.0;\n  const double area_w = (area.right - area.left) \/ scale;\n  const double area_h = (area.bottom - area.top) \/ scale;\n  const double win_h = area_h - 20 < 940 ? area_h - 20 : 940;\n  const double win_w = win_h * 0.5;\n  Win32Window::Point origin(\n      static_cast<unsigned int>(area.left \/ scale + (area_w - win_w) \/ 2),\n      static_cast<unsigned int>(area.top \/ scale + (area_h - win_h) \/ 2));\n  Win32Window::Size size(static_cast<unsigned int>(win_w),\n                         static_cast<unsigned int>(win_h));/' $MC
+  perl -0pi -e 's/  Win32Window::Point origin\([^)]*\);\s*Win32Window::Size size\([^)]*\);/  RECT area = {0, 0, 1920, 1040};\n  ::SystemParametersInfoW(SPI_GETWORKAREA, 0, &area, 0);\n  const double scale = ::GetDpiForSystem() \/ 96.0;\n  const double area_w = (area.right - area.left) \/ scale;\n  const double area_h = (area.bottom - area.top) \/ scale;\n  const double win_h = area_h - 40 < 860 ? area_h - 40 : 860;\n  const double win_w = area_w - 40 < 1340 ? area_w - 40 : 1340;\n  Win32Window::Point origin(\n      static_cast<unsigned int>(area.left \/ scale + (area_w - win_w) \/ 2),\n      static_cast<unsigned int>(area.top \/ scale + (area_h - win_h) \/ 2));\n  Win32Window::Size size(static_cast<unsigned int>(win_w),\n                         static_cast<unsigned int>(win_h));/' $MC
   need $MC 'SPI_GETWORKAREA'; need $MC 'L"Nightwave"'
   ;;
 *) echo "Neznamy system: $P"; exit 1 ;;

@@ -16,4 +16,9 @@ class Plat {
   /// Otevre slozku v Finderu / Pruzkumniku.
   static Future<void> openFolder(String path) =>
       Process.run(windows ? 'explorer' : (mac ? 'open' : 'xdg-open'), [path]);
+
+  /// Ukaze soubor ve Finderu / Pruzkumniku.
+  static Future<void> reveal(String path) => windows
+      ? Process.run('explorer', ['/select,$path'])
+      : Process.run('open', ['-R', path]);
 }

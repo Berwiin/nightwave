@@ -37,6 +37,9 @@ class WindowsNative {
         return f(p, png.length) == 1;
       });
 
+  static void setFullScreen(bool on) =>
+      _lib.lookupFunction<Void Function(Int32), void Function(int)>('nw_full_screen')(on ? 1 : 0);
+
   static NativeCallable<Void Function(Int32)>? _keys;
 
   /// Multimedialni klavesy: 'play', 'pause', 'next', 'prev'.

@@ -487,20 +487,12 @@ class LibraryService {
   }
 
   /// Otevre vyber souboru (aplikace Soubory, iCloud ...) a nahraje je do slozky.
-  Future<int> importInto(RadioFolder folder) async {
-    final result = await FilePicker.platform.pickFiles(
-      allowMultiple: true,
-      type: FileType.custom,
-      allowedExtensions: audioExtensions.map((e) => e.substring(1)).toList(),
-    );
-    if (result == null) return 0;
+  /// Prida zvukove soubory do slozky [dir], vrati kolik.
+  Future<int> importPaths(String dir, List<String> paths) async {
     var count = 0;
-    for (final picked in result.files) {
-      final src = picked.path;
-      if (src == null) continue;
-      final ext = p.extension(src).toLowerCase();
-      if (!audioExtensions.contains(ext)) continue;
-      final dest = _uniquePath(folder.path, p.basename(src));
+    for (final src in paths) {
+      if (!audioExtensions.contains(p.extension(src).toLowerCase())) continue;
+      final dest = _uniquePath(dir, p.basename(src));
       final source = File(src);
       try {
         // V telefonu je vybrany soubor docasna kopie, staci ji presunout.
@@ -512,6 +504,44 @@ class LibraryService {
       }
       count++;
     }
+    return count;
+  }
+
+  /// Prida celou slozku s hudbou (i s podslozkami, treba mixovane radio).
+  Future<int> importDirectory(String src, {required bool book}) async {
+    final parent = book ? booksRoot.path : radioRoot.path;
+    // Slozka z knihovny samotne by se kopirovala sama do sebe.
+    if (p.equals(src, root.path) || p.isWithin(root.path, src) || p.isWithin(src, root.path)) return 0;
+    var target = p.join(parent, p.basename(src));
+    for (var i = 2; Directory(target).existsSync(); i++) {
+      target = p.join(parent, '${p.basename(src)} ($i)');
+    }
+    var count = 0;
+    await for (final e in Directory(src).list(recursive: true, followLinks: false)) {
+      if (e is! File) continue;
+      final ext = p.extension(e.path).toLowerCase();
+      final audio = audioExtensions.contains(ext);
+      if (!audio && !const ['.jpg', '.jpeg', '.png'].contains(ext)) continue;
+      final dest = File(p.join(target, p.relative(e.path, from: src)));
+      await dest.parent.create(recursive: true);
+      await e.copy(dest.path);
+      if (audio) count++;
+    }
+    if (count == 0 && Directory(target).existsSync()) await Directory(target).delete(recursive: true);
+    return count;
+  }
+
+  Future<int> importInto(RadioFolder folder) async {
+    final result = await FilePicker.platform.pickFiles(
+      allowMultiple: true,
+      type: FileType.custom,
+      allowedExtensions: audioExtensions.map((e) => e.substring(1)).toList(),
+    );
+    if (result == null) return 0;
+    final count = await importPaths(folder.path, [
+      for (final f in result.files)
+        if (f.path != null) f.path!,
+    ]);
     try {
       await FilePicker.platform.clearTemporaryFiles();
     } catch (_) {}

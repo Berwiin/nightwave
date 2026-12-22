@@ -11,7 +11,7 @@ for wide in (False, True):
     ims = [(f, i) for f, i in zip(files, ims) if (i.width > i.height) == wide]
     if not ims:
         continue
-    w = 640 if wide else 300
+    w = 900 if wide else 300
     ims = [(f, i.resize((w, max(1, i.height * w // i.width)))) for f, i in ims]
     cols = 2 if wide else 6
     h = max(i.height for _, i in ims)
