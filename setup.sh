@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pripravi iOS projekt: vygeneruje slozky ios/ a android/, nastavi Info.plist,
+# Pripravi iOS projekt: vygeneruje Xcode projekt v ios/, nastavi Info.plist,
 # ikonu a stahne balicky. Spust jednou po rozbaleni:  ./setup.sh
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -14,7 +14,8 @@ if ! command -v pod >/dev/null 2>&1; then
 fi
 
 echo "==> Generuji platformni slozky (existujici soubory se neprepisuji)"
-if [ ! -d ios ]; then
+# Slozka ios/ v repozitari je (ikony, zive aktivity), ale bez Xcode projektu.
+if [ ! -d ios/Runner.xcodeproj ]; then
   flutter create --platforms=ios --org cz.wave --project-name nightwave .
 fi
 # Vychozi test z sablony odkazuje na neexistujici MyApp.

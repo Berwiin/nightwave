@@ -145,13 +145,16 @@ class ShrinkService extends ChangeNotifier {
               }
               target = p.join(dir, '$base ($i).m4a');
             }
-            await src.delete();
+            // Nejdriv dostat novy soubor do cilove slozky, original smazat az
+            // nakonec: ani pri padu nebo plnem disku se pisnicka neztrati.
+            final staged = File(p.join(dir, '.nightwave_prevod.m4a'));
             try {
-              await tmp.rename(target);
+              await tmp.rename(staged.path);
             } catch (_) {
-              await tmp.copy(target);
-              await tmp.delete();
+              await tmp.copy(staged.path);
             }
+            await staged.rename(target);
+            if (target != s.path) await src.delete();
             savedBytes += before - after;
             converted++;
             await onRenamed(s, target);

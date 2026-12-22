@@ -28,6 +28,11 @@ class LibraryService {
 
   Future<void> init() async {
     root = await getApplicationDocumentsDirectory();
+    // Na pocitaci jsou to skutecne Dokumenty uzivatele: vlastni podslozka.
+    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
+      root = Directory(p.join(root.path, 'Nightwave'));
+      await root.create(recursive: true);
+    }
     final support = await getApplicationSupportDirectory();
     _metaDir = Directory(p.join(support.path, 'meta'));
     _artDir = Directory(p.join(_metaDir.path, 'art'));
@@ -159,6 +164,8 @@ class LibraryService {
   Future<bool> migrateLegacyLayout() async {
     await booksRoot.create(recursive: true);
     await radioRoot.create(recursive: true);
+    // Stare rozlozeni existovalo jen na iPhonu, jinde nic nepresouvat.
+    if (!Platform.isIOS) return false;
     var moved = false;
     final legacy = root.listSync().whereType<Directory>().where((d) {
       final name = p.basename(d.path);
@@ -426,7 +433,9 @@ class LibraryService {
       final dest = _uniquePath(folder.path, p.basename(src));
       final source = File(src);
       try {
-        // Presun je rychly a nezabira misto dvakrat; kdyz nejde, zkopiruje se.
+        // V telefonu je vybrany soubor docasna kopie, staci ji presunout.
+        // Na pocitaci je to original uzivatele, ten se jen zkopiruje.
+        if (!Platform.isIOS && !Platform.isAndroid) throw const FileSystemException('kopirovat');
         await source.rename(dest);
       } catch (_) {
         await source.copy(dest);
