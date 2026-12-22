@@ -15,6 +15,7 @@ import 'package:nightwave/core/shrink.dart';
 import 'package:nightwave/core/visual_data.dart';
 import 'package:nightwave/main.dart' as nw;
 import 'package:nightwave/ui/app_icons.dart';
+import 'package:nightwave/ui/theme.dart';
 import 'package:nightwave/ui/widgets/wmp_visual.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -203,6 +204,21 @@ void main() {
     expect((await AudioAnalyzer.durations([small.path])).single, closeTo(24, 0.4));
     await app.selectStation(app.stations.indexOf(small));
     await expectPlaying('zmensena stanice');
+
+    // Zmensene soubory se rozeberou znovu, i kdyz nazev zustal (M4A).
+    app.analyzeAllVisuals();
+    expect(await waitFor(() => app.visualTargets.every(VisualAnalyzer.instance.isDone), seconds: 60), isTrue,
+        reason: 'zmensene soubory se znovu nerozebraly');
+
+    // Vsechny vzhledy.
+    await Skin.setFollowSystem(false);
+    for (final skin in RetroPalette.all) {
+      await Skin.setFixed(skin);
+      await run(900);
+      if (const ['chrome', 'glass', 'dark'].any(skin.id.contains)) await shot('10_vzhled_${skin.id}');
+    }
+    await Skin.setFixed(RetroPalette.all.first);
+    await run(600);
 
     // 9. Jazyky a obrazovky nastaveni.
     for (final lang in ['cs', 'en']) {

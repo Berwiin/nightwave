@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/l10n.dart';
+import '../../core/plat.dart';
 import '../theme.dart';
 import 'blink.dart';
 import 'retro_button.dart';
@@ -42,7 +43,7 @@ class VolumeBar extends StatelessWidget {
         children: [
           Expanded(
             child: _MiniBar(
-              icon: Icons.phone_iphone_rounded,
+              icon: Plat.desktop ? Icons.computer_rounded : Icons.phone_iphone_rounded,
               value: phone,
               selected: !appSelected,
               accent: null,

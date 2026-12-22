@@ -65,10 +65,17 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # Gradle a emulator najednou se do pameti nevejdou: zkusebni verzi
+      # sestavit napred a Gradle pak ukoncit.
+      - run: |
+          perl -pi -e 's/-Xmx\d+G/-Xmx3G/; s/MaxMetaspaceSize=\d+G/MaxMetaspaceSize=1G/' android/gradle.properties
+          grep jvmargs android/gradle.properties
+          flutter build apk --debug --target integration_test/app_test.dart --target-platform android-x64 --dart-define=SHOTS=/sdcard/Pictures/nw
+          android/gradlew -p android --stop
       - name: Misto na disku pro emulator
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules &
-          rm -rf build/app; wait; df -h / | tail -1
+          rm -rf build/app/intermediates/merged_native_libs; wait; free -m; df -h / | tail -1
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
