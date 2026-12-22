@@ -10,8 +10,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'l10n.dart';
 import 'mix.dart';
 import 'models.dart';
+import 'plat.dart';
 
 /// Knihovna radii.
 ///
@@ -26,13 +28,70 @@ class LibraryService {
   late File _cacheFile;
   Map<String, dynamic> _cache = {};
 
-  Future<void> init() async {
-    root = await getApplicationDocumentsDirectory();
-    // Na pocitaci jsou to skutecne Dokumenty uzivatele: vlastni podslozka.
-    if (Platform.isMacOS || Platform.isWindows || Platform.isLinux) {
-      root = Directory(p.join(root.path, 'Nightwave'));
-      await root.create(recursive: true);
+  /// Jen pro testy: jina korenova slozka.
+  static Directory? rootOverride;
+
+  /// Android: slozka primo v ulozisti telefonu ceka na povoleni.
+  bool needsStorageAccess = false;
+
+  /// iPhone: Dokumenty aplikace (videt v Souborech).
+  /// Mac a Windows: Hudba/Nightwave.
+  /// Android: slozka Nightwave v ulozisti telefonu, bez povoleni slozka aplikace.
+  Future<Directory> _pickRoot() async {
+    if (Plat.desktop) {
+      final home = Platform.environment[Plat.windows ? 'USERPROFILE' : 'HOME'];
+      final base = home != null
+          ? p.join(home, 'Music')
+          : (await getApplicationSupportDirectory()).path;
+      return Directory(p.join(base, 'Nightwave'));
     }
+    if (Plat.android) {
+      final shared = await AudioAnalyzer.storage();
+      needsStorageAccess = shared == '';
+      if (shared != null && shared.isNotEmpty) return Directory(shared);
+      return await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
+    }
+    return getApplicationDocumentsDirectory();
+  }
+
+  /// Android: uzivatel mezitim povolil pristup k ulozisti. Presune knihovnu
+  /// do viditelne slozky Nightwave. Vraci true, kdyz se koren zmenil.
+  Future<bool> adoptSharedStorage() async {
+    if (!needsStorageAccess) return false;
+    final shared = await AudioAnalyzer.storage();
+    if (shared == null || shared.isEmpty) return false;
+    needsStorageAccess = false;
+    final old = root;
+    root = Directory(shared);
+    await root.create(recursive: true);
+    for (final name in const [radioFolderName, booksFolderName, 'Vizualizace']) {
+      final from = Directory(p.join(old.path, name));
+      if (from.existsSync()) await _moveInto(from, Directory(p.join(root.path, name)));
+    }
+    return true;
+  }
+
+  static Future<void> _moveInto(Directory from, Directory to) async {
+    await to.create(recursive: true);
+    for (final e in from.listSync()) {
+      final target = p.join(to.path, p.basename(e.path));
+      if (e is Directory) {
+        await _moveInto(e, Directory(target));
+      } else if (e is File && !File(target).existsSync()) {
+        try {
+          await e.rename(target);
+        } catch (_) {
+          await e.copy(target);
+          await e.delete();
+        }
+      }
+    }
+    if (from.listSync().isEmpty) await from.delete();
+  }
+
+  Future<void> init() async {
+    root = rootOverride ?? await _pickRoot();
+    await root.create(recursive: true);
     final support = await getApplicationSupportDirectory();
     _metaDir = Directory(p.join(support.path, 'meta'));
     _artDir = Directory(p.join(_metaDir.path, 'art'));
@@ -85,7 +144,7 @@ class LibraryService {
     }
     extras.sort((a, b) => naturalCompare(p.basename(a.path), p.basename(b.path)));
 
-    String relOf(File f) => '$rel/${p.relative(f.path, from: dir.path)}';
+    String relOf(File f) => '$rel/${p.relative(f.path, from: dir.path).replaceAll(r'\', '/')}';
     String keyOf(File f) {
       final st = f.statSync();
       return '${relOf(f)}|${st.size}';
@@ -99,7 +158,10 @@ class LibraryService {
     if (missing.isNotEmpty) {
       final ds = await AudioAnalyzer.durations([for (final f in missing) f.path]);
       for (var i = 0; i < missing.length && i < ds.length; i++) {
-        if (ds[i] > 0) _durations[keyOf(missing[i])] = ds[i];
+        var d = ds[i];
+        // Kdyz to nepozna system, zkusi se delka z hlavicky souboru.
+        if (d <= 0) d = await _headerDuration(missing[i].path);
+        if (d > 0) _durations[keyOf(missing[i])] = d;
       }
       try {
         await _durFile.writeAsString(jsonEncode(_durations));
@@ -134,6 +196,14 @@ class LibraryService {
     );
   }
 
+  static Future<double> _headerDuration(String path) async {
+    try {
+      return await Isolate.run(() => (readMetadata(File(path)).duration?.inMilliseconds ?? 0) / 1000);
+    } catch (_) {
+      return 0;
+    }
+  }
+
   late File _aliasFile;
   Map<String, String> _aliases = {};
 
@@ -165,7 +235,7 @@ class LibraryService {
     await booksRoot.create(recursive: true);
     await radioRoot.create(recursive: true);
     // Stare rozlozeni existovalo jen na iPhonu, jinde nic nepresouvat.
-    if (!Platform.isIOS) return false;
+    if (!Plat.ios) return false;
     var moved = false;
     final legacy = root.listSync().whereType<Directory>().where((d) {
       final name = p.basename(d.path);
@@ -386,21 +456,21 @@ class LibraryService {
 
   String? validateName(String name) {
     final n = name.trim();
-    if (n.isEmpty) return 'Zadej název';
-    if (n.contains('/') || n.contains(':') || n.startsWith('.')) return 'Název obsahuje nepovolený znak';
-    if (_reservedTop.contains(n)) return 'Tento název je rezervovaný';
+    if (n.isEmpty) return tr('Zadej název');
+    if (n.contains(RegExp(r'[/:\\*?"<>|]')) || n.startsWith('.') || n.endsWith('.')) return tr('Název obsahuje nepovolený znak');
+    if (_reservedTop.contains(n)) return tr('Tento název je rezervovaný');
     return null;
   }
 
   Future<void> createFolder(String name, {bool book = false}) async {
     final dir = Directory(p.join(book ? booksRoot.path : radioRoot.path, name.trim()));
-    if (await dir.exists()) throw const FileSystemException('Složka už existuje');
+    if (await dir.exists()) throw FileSystemException(tr('Složka už existuje'));
     await dir.create();
   }
 
   Future<void> renameFolder(RadioFolder folder, String newName) async {
     final target = p.join(p.dirname(folder.path), newName.trim());
-    if (await Directory(target).exists()) throw const FileSystemException('Složka už existuje');
+    if (await Directory(target).exists()) throw FileSystemException(tr('Složka už existuje'));
     await Directory(folder.path).rename(target);
   }
 
@@ -435,7 +505,7 @@ class LibraryService {
       try {
         // V telefonu je vybrany soubor docasna kopie, staci ji presunout.
         // Na pocitaci je to original uzivatele, ten se jen zkopiruje.
-        if (!Platform.isIOS && !Platform.isAndroid) throw const FileSystemException('kopirovat');
+        if (Plat.desktop) throw const FileSystemException('kopirovat');
         await source.rename(dest);
       } catch (_) {
         await source.copy(dest);

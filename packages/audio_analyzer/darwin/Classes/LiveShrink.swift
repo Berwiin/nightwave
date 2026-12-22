@@ -1,3 +1,4 @@
+#if os(iOS)
 import ActivityKit
 import Foundation
 
@@ -13,7 +14,8 @@ enum LiveShrink {
       total: (a["total"] as? Int) ?? 0,
       current: (a["current"] as? String) ?? "",
       saved: (a["saved"] as? String) ?? "",
-      finished: (a["finished"] as? Bool) ?? false
+      finished: (a["finished"] as? Bool) ?? false,
+      lang: a["lang"] as? String
     )
   }
 
@@ -52,3 +54,4 @@ enum LiveShrink {
     }
   }
 }
+#endif

@@ -1,28 +1,148 @@
 name: Kontrola
+# Postavi a vyzkousi verze pro vsechny systemy. iPhone a Mac jsou az nakonec,
+# jejich minuty jsou desetkrat drazsi. Rucne jde pustit jen vybrany system.
 on:
   push:
     branches: [platformy]
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: kontrola-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  probe:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      co: ${{ steps.p.outputs.co }}
+    steps:
+      # Do zpravy commitu jde napsat [jen: android windows]; bez toho vse.
+      - id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          CO=$(printf '%s' "$MSG" | sed -n 's/.*\[jen: \([a-z ]*\)\].*/\1/p' | head -1)
+          echo "co= ${CO:-android windows macos ios} " >> "$GITHUB_OUTPUT"
+
+  testy:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with: { channel: stable, cache: true }
-      - run: flutter --version
+      - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg >/dev/null
+      - run: bash scripts/test_fixtures.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: fixtures, path: assets/test, retention-days: 1 }
+      - run: flutter pub get
+      - run: grep -n "GRAVITY" -B3 -A3 ~/.pub-cache/hosted/pub.dev/sensors_plus-6*/ios/sensors_plus/Sources/sensors_plus/*.swift | head -40 || true
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+
+  android:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' android ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '21' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_apk.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Nightwave-Android, path: build/out/Nightwave.apk, retention-days: 5 }
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: assets/test }
+      - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
       - run: |
-          sed -i 's/^  sensors_plus:.*/&\n  just_audio_media_kit: any\n  media_kit_libs_windows_audio: any/' pubspec.yaml
-          flutter pub get
-          grep -A8 -E "^  (just_audio|just_audio_media_kit|just_audio_platform_interface|media_kit|audio_service|audio_service_platform_interface|audio_session|file_picker|flutter_volume_controller|sensors_plus|audio_metadata_reader):" pubspec.lock | grep -E "^  [a-z]|version"
-      - run: flutter analyze || true
-      - name: Zdroje
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: false
+          script: bash scripts/test_android.sh
+      - uses: actions/upload-artifact@v4
         if: always()
+        with: { name: snimky-android, path: build/snimky, retention-days: 3 }
+
+  windows:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' windows ')
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_windows.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Nightwave-Windows, path: build/out/Nightwave, retention-days: 5 }
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: assets/test }
+      - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
+      - run: flutter test integration_test/app_test.dart -d windows --dart-define=SHOTS="$(cygpath -m "$PWD")/build/snimky"
+      - name: Hotova aplikace se spusti
+        if: always()
+        shell: powershell
         run: |
-          C=~/.pub-cache/hosted/pub.dev
-          for p in just_audio just_audio_media_kit audio_service audio_session flutter_volume_controller sensors_plus file_picker; do echo "=== $p"; sed -n '/^flutter:/,$p' $C/$p-[0-9]*/pubspec.yaml; done
-          echo "=== ASPI"; head -60 $C/audio_service_platform_interface-*/lib/audio_service_platform_interface.dart
-          echo "=== SESSION"; sed -n 1,260p $C/audio_session-*/lib/src/core.dart
-          echo "=== JAMK"; cat $C/just_audio_media_kit-*/lib/*.dart $C/just_audio_media_kit-*/lib/src/*.dart 2>/dev/null
+          $p = Start-Process build/out/Nightwave/Nightwave.exe -PassThru
+          Start-Sleep 12
+          if ($p.HasExited) { throw "Aplikace spadla, kod $($p.ExitCode)" }
+          $p.Refresh(); "Okno: $($p.MainWindowTitle), pamet $([int]($p.WorkingSet64/1MB)) MB"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size)
+          New-Item -ItemType Directory -Force build/snimky | Out-Null
+          $i.Save("$PWD/build/snimky/plocha.png")
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: snimky-windows, path: build/snimky, retention-days: 3 }
+
+  macos:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' macos ')
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_macos.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Nightwave-macOS, path: build/out/Nightwave.dmg, retention-days: 5 }
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: assets/test }
+      - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
+      - run: flutter test integration_test/app_test.dart -d macos --dart-define=SHOTS="$PWD/build/snimky"
+      - name: DMG a hotova aplikace
+        if: always()
+        run: bash scripts/test_dmg.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: snimky-macos, path: build/snimky, retention-days: 3 }
+
+  ios:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' ios ')
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_ipa.sh
+      - run: test -d build/ipa/Payload/Runner.app/PlugIns/NightwaveLive.appex
+      - uses: actions/upload-artifact@v4
+        with: { name: Nightwave-iOS, path: build/ipa/Nightwave.ipa, retention-days: 5 }

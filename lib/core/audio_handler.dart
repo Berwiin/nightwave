@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'live_clock.dart';
 import 'mix.dart';
 import 'models.dart';
+import 'plat.dart';
 
 /// Co prave prehravac dela: zive radio, nebo audioknihu.
 enum PlayMode { radio, book }
@@ -855,7 +856,7 @@ class RadioAudioHandler extends BaseAudioHandler {
     _voice.pause();
     if (_duck != 1.0) {
       _duck = 1.0;
-      _player.setVolume(_volOf(_player) * _gain);
+      _player.setVolume(_out(_volOf(_player) * _gain));
     }
   }
 
@@ -932,7 +933,7 @@ class RadioAudioHandler extends BaseAudioHandler {
     for (var s = 1; s <= steps; s++) {
       _duck = from + (target - from) * Curves.easeInOut.transform(s / steps);
       try {
-        await _player.setVolume(_volOf(_player) * _gain * _duck);
+        await _player.setVolume(_out(_volOf(_player) * _gain * _duck));
       } catch (_) {}
       await Future<void>.delayed(const Duration(milliseconds: 30));
     }
@@ -948,10 +949,13 @@ class RadioAudioHandler extends BaseAudioHandler {
   /// "Logicka" hlasitost kazdeho prehravace pred ztlumenim aplikace.
   /// Vsechna prelinani pracuji s ni, ztlumeni se nasobi az pri zapisu.
   final _logical = <AudioPlayer, double>{};
+
+  /// Prehravac na Windows (mpv) pocita hlasitost na treti mocninu.
+  static double _out(double v) => Plat.windows ? pow(v.clamp(0.0, 1.0), 1 / 3).toDouble() : v;
   double _volOf(AudioPlayer p) => _logical[p] ?? 1.0;
   Future<void> _setVol(AudioPlayer p, double v) {
     _logical[p] = v;
-    return p.setVolume(v * _gain * (identical(p, _player) ? _duck : 1.0));
+    return p.setVolume(_out(v * _gain * (identical(p, _player) ? _duck : 1.0)));
   }
 
   /// Nastavi hlasitost aplikace. Kvadraticka krivka, aby stupnice
@@ -961,7 +965,7 @@ class RadioAudioHandler extends BaseAudioHandler {
     _gain = _appLevel * _appLevel;
     for (final p in [_player, _noise, _gsm, _voice]) {
       try {
-        await p.setVolume(_volOf(p) * _gain * (identical(p, _player) ? _duck : 1.0));
+        await p.setVolume(_out(_volOf(p) * _gain * (identical(p, _player) ? _duck : 1.0)));
       } catch (_) {}
     }
   }

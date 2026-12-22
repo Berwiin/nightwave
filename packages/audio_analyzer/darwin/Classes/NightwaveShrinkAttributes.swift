@@ -1,3 +1,4 @@
+#if os(iOS)
 import ActivityKit
 import Foundation
 
@@ -11,13 +12,16 @@ public struct NightwaveShrinkAttributes: ActivityAttributes {
     public var current: String
     public var saved: String
     public var finished: Bool
+    /// Jazyk aplikace, cs nebo en.
+    public var lang: String?
 
-    public init(done: Int, total: Int, current: String, saved: String, finished: Bool) {
+    public init(done: Int, total: Int, current: String, saved: String, finished: Bool, lang: String? = nil) {
       self.done = done
       self.total = total
       self.current = current
       self.saved = saved
       self.finished = finished
+      self.lang = lang
     }
   }
 
@@ -28,3 +32,4 @@ public struct NightwaveShrinkAttributes: ActivityAttributes {
     self.kind = kind
   }
 }
+#endif

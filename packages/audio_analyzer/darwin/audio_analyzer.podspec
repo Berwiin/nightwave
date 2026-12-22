@@ -8,10 +8,12 @@ Pod::Spec.new do |s|
   s.author           = { 'Martin' => 'martin@example.com' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*'
-  s.dependency 'Flutter'
-  s.platform         = :ios, '13.0'
+  s.ios.dependency 'Flutter'
+  s.osx.dependency 'FlutterMacOS'
+  s.ios.deployment_target = '13.0'
+  s.osx.deployment_target = '11.0'
   s.swift_version    = '5.0'
   s.frameworks       = 'AVFoundation', 'Accelerate'
-  s.weak_frameworks  = 'ActivityKit'
+  s.ios.weak_frameworks = 'ActivityKit'
   s.pod_target_xcconfig = { 'DEFINES_MODULE' => 'YES' }
 end

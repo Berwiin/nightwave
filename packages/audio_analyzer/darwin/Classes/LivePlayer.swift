@@ -1,3 +1,4 @@
+#if os(iOS)
 import ActivityKit
 import Foundation
 
@@ -15,7 +16,8 @@ enum LivePlayer {
       playing: (a["playing"] as? Bool) ?? false,
       book: (a["book"] as? Bool) ?? false,
       progress: (a["progress"] as? Double) ?? 0,
-      bars: (a["bars"] as? [Int]) ?? []
+      bars: (a["bars"] as? [Int]) ?? [],
+      lang: a["lang"] as? String
     )
   }
 
@@ -57,3 +59,4 @@ enum LivePlayer {
     }
   }
 }
+#endif

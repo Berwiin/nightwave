@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../core/l10n.dart';
 import '../../core/models.dart';
 import '../theme.dart';
 import 'surface.dart';
@@ -35,11 +36,11 @@ class NowPlayingPanel extends StatelessWidget {
     final String title;
     final String subtitle;
     if (tuning) {
-      title = 'Ladím…';
-      subtitle = 'Chvilku strpení';
+      title = tr('Ladím…');
+      subtitle = tr('Chvilku strpení');
     } else if (station == null) {
-      title = 'Ticho v éteru';
-      subtitle = 'Žádná stanice';
+      title = tr('Ticho v éteru');
+      subtitle = tr('Žádná stanice');
     } else {
       title = station!.title;
       subtitle = detail ?? station!.subtitle;
@@ -59,7 +60,7 @@ class NowPlayingPanel extends StatelessWidget {
           Text(subtitle,
               maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.mono(20, color: RetroColors.textDim)),
           const SizedBox(height: 5),
-          _StatusLine(state: tuning ? 'LADÍM' : (onAir ? 'ŽIVĚ' : 'VYPNUTO'), live: onAir && !tuning, folderName: folderName),
+          _StatusLine(state: tuning ? tr('LADÍM') : (onAir ? tr('ŽIVĚ') : tr('VYPNUTO')), live: onAir && !tuning, folderName: folderName),
           const SizedBox(height: 6),
           Expanded(
             child: visualizer ??
@@ -238,7 +239,7 @@ class BookPanel extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  episode?.title ?? 'Žádná kapitola',
+                  episode?.title ?? tr('Žádná kapitola'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: RetroText.mono(27, color: RetroColors.text),
@@ -334,7 +335,7 @@ class _SeekBarState extends State<_SeekBar> {
               children: [
                 Text(_fmt(shown), style: RetroText.mono(17, color: RetroColors.text)),
                 const Spacer(),
-                Text('zbývá ${_fmt(left.isNegative ? Duration.zero : left)}',
+                Text(tr('zbývá {0}', [_fmt(left.isNegative ? Duration.zero : left)]),
                     style: RetroText.mono(17, color: RetroColors.textDim)),
               ],
             ),

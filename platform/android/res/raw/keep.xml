@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikona v oznameni se hleda podle nazvu, sestaveni ji nesmi zahodit. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@drawable/ic_stat_nightwave,@drawable/audio_service_*" />

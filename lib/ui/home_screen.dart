@@ -4,7 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
+import '../core/l10n.dart';
 import '../core/app_controller.dart';
+import '../core/plat.dart';
+import 'frame.dart';
 import 'library_screen.dart';
 import 'sheets.dart';
 import 'theme.dart';
@@ -42,12 +45,26 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     app.addListener(_onApp);
+    if (Plat.android) app.addListener(_offerStorage);
+  }
+
+  /// Android: jednou nabidne slozku Nightwave primo v ulozisti telefonu,
+  /// aby se do ni daly soubory kopirovat ve velkem jako na iPhonu.
+  Future<void> _offerStorage() async {
+    if (app.loading || !app.askStorage || !mounted) return;
+    app.removeListener(_offerStorage);
+    app.storageAsked();
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await askForStorage(context);
+    });
   }
 
   /// Vizualizaci uz nejde zvetsit (vypnuta, audioknihy): zpet do normalu.
   void _onApp() {
     if (_view == 0 || _zoomable || !mounted) return;
     if (_view == 2) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    AppFrame.full.value = false;
     _fullUiTimer?.cancel();
     _fullCtl.value = 0;
     setState(() => _view = 0);
@@ -57,6 +74,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     app.removeListener(_onApp);
+    app.removeListener(_offerStorage);
     _fullUiTimer?.cancel();
     _fullCtl.dispose();
     if (_view == 2) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
@@ -79,9 +97,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   void _enterFull(BuildContext from) {
     HapticFeedback.mediumImpact();
     final box = from.findAncestorRenderObjectOfType<RenderClipRRect>();
-    _fromRect = box != null && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null;
+    _fromRect = box != null && box.hasSize ? box.localToGlobal(Offset.zero, ancestor: context.findRenderObject()) & box.size
+        : null;
     _viewBeforeFull = _view == 2 ? _viewBeforeFull : _view;
     setState(() => _view = 2);
+    AppFrame.full.value = true;
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     _fullCtl.forward(from: 0);
     _pokeFullUi();
@@ -93,6 +113,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
     _fullUiTimer?.cancel();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await _fullCtl.reverse();
+    AppFrame.full.value = false;
     if (!mounted) return;
     setState(() => _view = _viewBeforeFull);
   }
@@ -205,7 +226,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                       opacity: ui,
                       duration: const Duration(milliseconds: 300),
                       child: Text(
-                        'PŘEJEĎ DO STRANY: DALŠÍ EFEKT · DOLŮ: ZPĚT',
+                        Plat.desktop
+                            ? tr('PŘETÁHNI DO STRANY: DALŠÍ EFEKT · ESC: ZPĚT')
+                            : tr('PŘEJEĎ DO STRANY: DALŠÍ EFEKT · DOLŮ: ZPĚT'),
                         textAlign: TextAlign.center,
                         style: RetroText.mono(17, color: Colors.white.withValues(alpha: 0.75), spacing: 1),
                       ),
@@ -244,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
 
   @override
   Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    final body = AnnotatedRegion<SystemUiOverlayStyle>(
       value: Skin.overlay,
       child: Stack(
         children: [
@@ -252,6 +275,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
           if (_view == 2 && _zoomable) Positioned.fill(child: _fullOverlay()),
         ],
       ),
+    );
+    if (!Plat.desktop) return body;
+    void volume(double d) => app.volumeIsApp ? app.setAppVolume(app.appVolume + d) : app.setVolume(app.volume + d);
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.space): () => app.hasContent ? app.togglePlay() : null,
+        const SingleActivator(LogicalKeyboardKey.arrowRight): () => app.isBooks ? app.skipForward() : app.next(),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft): () => app.isBooks ? app.skipBack() : app.previous(),
+        const SingleActivator(LogicalKeyboardKey.arrowUp): () => volume(0.05),
+        const SingleActivator(LogicalKeyboardKey.arrowDown): () => volume(-0.05),
+        const SingleActivator(LogicalKeyboardKey.escape): _exitFull,
+        for (var i = 0; i < AppController.presetCount; i++)
+          SingleActivator([
+            LogicalKeyboardKey.digit1,
+            LogicalKeyboardKey.digit2,
+            LogicalKeyboardKey.digit3,
+            LogicalKeyboardKey.digit4,
+            LogicalKeyboardKey.digit5,
+          ][i]): () => app.playPreset(i),
+      },
+      child: Focus(autofocus: true, child: body),
     );
   }
 
@@ -270,7 +314,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
             listenable: app,
             builder: (context, _) {
               if (app.loading) {
-                return Center(child: Text('Zahřívám elektronky…', style: RetroText.mono(22, color: RetroColors.textDim)));
+                return Center(child: Text(tr('Zahřívám elektronky…'), style: RetroText.mono(22, color: RetroColors.textDim)));
               }
               final books = app.isBooks;
               final onAir = app.isOn;
@@ -284,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
                         children: [
                           _TopBar(
                       title: books ? app.book?.name : app.folder?.name,
-                      placeholder: books ? 'Přidat knihy' : 'Přidat rádia',
+                      placeholder: books ? tr('Přidat knihy') : tr('Přidat rádia'),
                       books: books,
                       onAir: onAir,
                       onSettings: _openLibrary,
@@ -454,8 +498,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
           app.setNonStop(!app.nonStop);
           if (app.pop('nonstop')) {
             _toast(app.nonStop
-              ? 'Nonstop: rádio hraje dál, i když pustíš hudbu v jiné aplikaci'
-              : 'Normál: jiná hudební aplikace rádio zastaví');
+              ? tr('Nonstop: rádio hraje dál, i když pustíš hudbu v jiné aplikaci')
+              : tr('Normál: jiná hudební aplikace rádio zastaví'));
           }
         },
       );
@@ -469,11 +513,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   Widget _radioChannel() {
     final station = app.station;
     return ChannelSelector(
-      prefix: 'Kanál: ',
+      prefix: tr('Kanál: '),
       label: station == null
-          ? 'Žádná stanice'
+          ? tr('Žádná stanice')
           : app.isTuning
-              ? 'FM ${station.frequency} · ladím…'
+              ? tr('FM {0} · ladím…', [station.frequency])
               : station.title,
       onTap: app.hasStations ? () => showStationSheet(context, app) : _openLibrary,
     );
@@ -495,7 +539,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
           onLongPress: () {
             HapticFeedback.mediumImpact();
             app.cycleVisMode(Visualizer.modeCount);
-            if (app.pop('vis')) _toast('Vizualizér: ${Visualizer.modeNames[app.visMode]}');
+            if (app.pop('vis')) _toast(tr('Vizualizér: {0}', [tr(Visualizer.modeNames[app.visMode])]));
           },
         ),
       );
@@ -538,15 +582,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
               active: app.isPresetActive(i),
               onTap: () {
                 if (app.presetStation(i) == null) {
-                  toast('Podrž tlačítko a uloží se sem právě naladěná stanice');
+                  toast(tr('Podrž tlačítko a uloží se sem právě naladěná stanice'));
                 } else {
                   app.playPreset(i);
                 }
               },
               onLongPress: () {
-                if (app.station == null) return toast('Nejdřív nalaď stanici');
+                if (app.station == null) return toast(tr('Nejdřív nalaď stanici'));
                 final saved = app.storePreset(i);
-                toast(saved ? 'Uloženo na předvolbu ${i + 1}' : 'Předvolba ${i + 1} vymazána');
+                toast(saved ? tr('Uloženo na předvolbu {0}', [i + 1]) : tr('Předvolba {0} vymazána', [i + 1]));
               },
             ),
           ),
@@ -560,7 +604,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
   String get _chapterTag {
     final n = app.episodes.length;
     final i = app.episodeIndex;
-    return n == 0 || i < 0 ? 'KAPITOLA' : 'KAPITOLA ${i + 1}/$n';
+    return n == 0 || i < 0 ? tr('KAPITOLA') : tr('KAPITOLA {0}/{1}', [i + 1, n]);
   }
 
   Widget _bookScreen() => ScreenPanel(
@@ -571,13 +615,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         bookMode: true,
         chapterTag: _chapterTag,
         artOverride: app.book?.artPath,
-        emptyTitle: app.books.isEmpty ? 'ŽÁDNÁ KNIHA' : 'PRÁZDNÁ KNIHA',
-        emptyHint: app.books.isEmpty ? 'Klepni a přidej audioknihu' : 'Klepni a přidej kapitoly',
+        emptyTitle: app.books.isEmpty ? tr('ŽÁDNÁ KNIHA') : tr('PRÁZDNÁ KNIHA'),
+        emptyHint: app.books.isEmpty ? tr('Klepni a přidej audioknihu') : tr('Klepni a přidej kapitoly'),
       );
 
   Widget _bookChannel() => ChannelSelector(
-        prefix: 'Kapitola: ',
-        label: app.episode?.title ?? 'Žádná kapitola',
+        prefix: tr('Kapitola: '),
+        label: app.episode?.title ?? tr('Žádná kapitola'),
         onTap: app.hasEpisodes ? () => showEpisodeSheet(context, app) : _openLibrary,
       );
 
@@ -585,8 +629,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Si
         episode: app.episode,
         bookName: app.book?.name,
         chapterLabel: app.episodeIndex < 0 || app.episodes.isEmpty
-            ? 'bez kapitol'
-            : 'kapitola ${app.episodeIndex + 1} z ${app.episodes.length}',
+            ? tr('bez kapitol')
+            : tr('kapitola {0} z {1}', [app.episodeIndex + 1, app.episodes.length]),
         playing: app.isOn,
         positionStream: app.audio.positionStream,
         duration: app.audio.duration,

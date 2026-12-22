@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n.dart';
 import '../theme.dart';
 import 'blink.dart';
 import 'retro_button.dart';
@@ -312,7 +313,7 @@ class OnAirLamp extends StatelessWidget {
 
 /// Radek "Kanál: Nazev ▾" pod obrazovkou.
 class ChannelSelector extends StatelessWidget {
-  const ChannelSelector({super.key, required this.label, this.onTap, this.prefix = 'Kanál: '});
+  const ChannelSelector({super.key, required this.label, this.onTap, required this.prefix});
   final String label;
   final String prefix;
   final VoidCallback? onTap;
@@ -529,7 +530,7 @@ class _PresetButtonState extends State<PresetButton> {
               height: 34,
               child: Center(
                 child: Text(
-                  widget.name ?? 'prázdná',
+                  widget.name ?? tr('prázdná'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,

@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n.dart';
 import '../../core/models.dart';
 import '../theme.dart';
 import 'glass.dart';
@@ -26,7 +27,7 @@ class ScreenPanel extends StatelessWidget {
     this.chapterTag,
     this.artOverride,
     this.emptyTitle = 'NO SIGNAL',
-    this.emptyHint = 'Klepni a přidej první rádia',
+    this.emptyHint,
     this.nonStop,
     this.onNonStop,
     this.tuneProfile = TuneProfile.none,
@@ -71,7 +72,7 @@ class ScreenPanel extends StatelessWidget {
   /// Obal knihy, kdyz kapitola sama obrazek nema.
   final String? artOverride;
   final String emptyTitle;
-  final String emptyHint;
+  final String? emptyHint;
 
   @override
   Widget build(BuildContext context) {
@@ -204,7 +205,7 @@ class ScreenPanel extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         color: Colors.black.withValues(alpha: 0.7),
-                        child: Text('LADÍM STANICI…', style: RetroText.mono(24, color: RetroColors.screenText)),
+                        child: Text(tr('LADÍM STANICI…'), style: RetroText.mono(24, color: RetroColors.screenText)),
                       ),
                     ),
                   ),
@@ -326,7 +327,7 @@ class _NonStopSwitch extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            half('NORMÁL', !on, RetroColors.screenText),
+            half(tr('NORMÁL'), !on, RetroColors.screenText),
             Container(width: 1, color: RetroColors.screenDim),
             half('NONSTOP', on, RetroColors.amber),
           ],

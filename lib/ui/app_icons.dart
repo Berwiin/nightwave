@@ -1,5 +1,9 @@
 import 'package:audio_analyzer/audio_analyzer.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../core/plat.dart';
 
 /// Jedna ikona aplikace. [iosName] je nazev sady ikon v Xcode
 /// (null = vychozi ikona).
@@ -36,13 +40,26 @@ class AppIcons {
 
   /// Zjisti, jaka ikona je prave nastavena.
   static Future<void> load() async {
+    if (Plat.desktop) {
+      // Pocitac si ikonu nepamatuje, po startu se nastavi znovu.
+      final o = byId((await SharedPreferences.getInstance()).getString('appIcon') ?? 'nightwave');
+      if (o.id != current.value) await set(o);
+      return;
+    }
     final name = await AudioAnalyzer.getIcon();
     current.value = all.firstWhere((o) => o.iosName == name, orElse: () => all.first).id;
   }
 
   static Future<bool> set(AppIconOption o) async {
-    final ok = await AudioAnalyzer.setIcon(o.iosName);
-    if (ok) current.value = o.id;
+    Uint8List? png;
+    if (Plat.desktop && o.iosName != null) {
+      png = (await rootBundle.load(o.asset)).buffer.asUint8List();
+    }
+    final ok = await AudioAnalyzer.setIcon(o.iosName, png: png);
+    if (ok) {
+      current.value = o.id;
+      if (Plat.desktop) await (await SharedPreferences.getInstance()).setString('appIcon', o.id);
+    }
     return ok;
   }
 }

@@ -1,7 +1,10 @@
+import 'package:audio_analyzer/audio_analyzer.dart';
 import 'package:flutter/material.dart';
 
+import '../core/l10n.dart';
 import '../core/app_controller.dart';
 import '../core/models.dart';
+import '../core/plat.dart';
 import '../core/shrink.dart';
 import '../core/visual_data.dart';
 import 'sheets.dart';
@@ -22,8 +25,8 @@ class LibraryScreen extends StatelessWidget {
   Future<void> _newFolder(BuildContext context) async {
     final name = await askName(
       context,
-      title: books ? 'Nová audiokniha' : 'Nová složka',
-      hint: books ? 'Název knihy' : 'Třeba Itálie nebo Noc',
+      title: books ? tr('Nová audiokniha') : tr('Nová složka'),
+      hint: books ? tr('Název knihy') : tr('Třeba Itálie nebo Noc'),
       validate: app.library.validateName,
     );
     if (name == null) return;
@@ -31,14 +34,14 @@ class LibraryScreen extends StatelessWidget {
       await app.library.createFolder(name, book: books);
       await app.refresh();
     } catch (e) {
-      if (context.mounted) _toast(context, 'Složku nelze vytvořit: ${_msg(e)}');
+      if (context.mounted) _toast(context, tr('Složku nelze vytvořit: {0}', [_msg(e)]));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: retroAppBar(context, books ? 'AUDIOKNIHY' : 'RÁDIA'),
+      appBar: retroAppBar(context, books ? tr('AUDIOKNIHY') : tr('RÁDIA')),
       body: ListenableBuilder(
         listenable: app,
         builder: (context, _) {
@@ -68,8 +71,8 @@ class LibraryScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 child: Text(
                     books
-                        ? 'Zatím tu nic není. Založ první knihu a nahraj do ní kapitoly.'
-                        : 'Zatím tu nic není. Založ první složku a nahraj do ní rádia.',
+                        ? tr('Zatím tu nic není. Založ první knihu a nahraj do ní kapitoly.')
+                        : tr('Zatím tu nic není. Založ první složku a nahraj do ní rádia.'),
                     textAlign: TextAlign.center, style: RetroText.mono(21, color: RetroColors.textDim)),
               ),
             const SizedBox(height: 16),
@@ -81,12 +84,35 @@ class LibraryScreen extends StatelessWidget {
                 children: [
                   Icon(books ? Icons.menu_book_rounded : Icons.create_new_folder_outlined, size: 22),
                   const SizedBox(width: 8),
-                  Text(books ? 'Nová audiokniha' : 'Nová složka', style: RetroText.mono(22)),
+                  Text(books ? tr('Nová audiokniha') : tr('Nová složka'), style: RetroText.mono(22)),
                 ],
               ),
             ),
             const SizedBox(height: 22),
-            _InfoBox(books: books),
+            if (Plat.desktop) ...[
+              RetroButton(
+                height: 58,
+                onTap: () => Plat.openFolder(app.library.root.path),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.folder_open_rounded, size: 22),
+                    const SizedBox(width: 8),
+                    Text(tr('Otevřít složku Nightwave'), style: RetroText.mono(22)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 22),
+            ],
+            if (Plat.android && app.library.needsStorageAccess) ...[
+              RetroButton(
+                height: 58,
+                onTap: () => askForStorage(context),
+                child: Text(tr('Povolit složku Nightwave v telefonu'), style: RetroText.mono(20)),
+              ),
+              const SizedBox(height: 22),
+            ],
+            _InfoBox(root: app.library.root.path, books: books),
           ],
         );
         },
@@ -130,13 +156,13 @@ class _FolderScreenState extends State<FolderScreen> {
           _toast(
             context,
             widget.books
-                ? (n == 1 ? 'Přidána 1 kapitola' : 'Přidáno kapitol: $n')
-                : (n == 1 ? 'Přidáno 1 rádio' : 'Přidáno rádií: $n'),
+                ? (n == 1 ? tr('Přidána 1 kapitola') : tr('Přidáno kapitol: {0}', [n]))
+                : (n == 1 ? tr('Přidáno 1 rádio') : tr('Přidáno rádií: {0}', [n])),
           );
         }
       }
     } catch (e) {
-      if (mounted) _toast(context, 'Import selhal: ${_msg(e)}');
+      if (mounted) _toast(context, tr('Import selhal: {0}', [_msg(e)]));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -145,14 +171,14 @@ class _FolderScreenState extends State<FolderScreen> {
   Future<void> _rename() async {
     final f = folder;
     if (f == null) return;
-    final name = await askName(context, title: 'Přejmenovat složku', initial: f.name, validate: app.library.validateName);
+    final name = await askName(context, title: tr('Přejmenovat složku'), initial: f.name, validate: app.library.validateName);
     if (name == null || name == f.name) return;
     try {
       await app.library.renameFolder(f, name);
       _name = name;
       await app.refresh();
     } catch (e) {
-      if (mounted) _toast(context, 'Nelze přejmenovat: ${_msg(e)}');
+      if (mounted) _toast(context, tr('Nelze přejmenovat: {0}', [_msg(e)]));
     }
   }
 
@@ -161,10 +187,10 @@ class _FolderScreenState extends State<FolderScreen> {
     if (f == null) return;
     final ok = await confirm(
         context,
-        widget.books ? 'Smazat knihu „${f.name}“?' : 'Smazat složku „${f.name}“?',
+        widget.books ? tr('Smazat knihu „{0}“?', [f.name]) : tr('Smazat složku „{0}“?', [f.name]),
         widget.books
-            ? 'Smažou se všechny kapitoly (${f.chapterLabel}). Tohle nejde vrátit.'
-            : 'Smažou se i všechna rádia v ní (${f.countLabel}). Tohle nejde vrátit.');
+            ? tr('Smažou se všechny kapitoly ({0}). Tohle nejde vrátit.', [f.chapterLabel])
+            : tr('Smažou se i všechna rádia v ní ({0}). Tohle nejde vrátit.', [f.countLabel]));
     if (!ok) return;
     await app.library.deleteFolder(f);
     await app.refresh();
@@ -172,7 +198,8 @@ class _FolderScreenState extends State<FolderScreen> {
   }
 
   Future<void> _deleteStation(Station s) async {
-    final ok = await confirm(context, widget.books ? 'Smazat kapitolu „${s.title}“?' : 'Smazat rádio „${s.title}“?', 'Soubor se smaže z telefonu. Tohle nejde vrátit.');
+    final ok = await confirm(context, widget.books ? tr('Smazat kapitolu „{0}“?', [s.title]) : tr('Smazat rádio „{0}“?', [s.title]), 
+        Plat.desktop ? tr('Soubor se smaže z počítače. Tohle nejde vrátit.') : tr('Soubor se smaže z telefonu. Tohle nejde vrátit.'));
     if (!ok) return;
     await app.library.deleteStation(s);
     await app.refresh();
@@ -191,8 +218,8 @@ class _FolderScreenState extends State<FolderScreen> {
               icon: Icon(Icons.more_horiz_rounded, color: RetroColors.text),
               onSelected: (v) => v == 'rename' ? _rename() : _deleteFolder(),
               itemBuilder: (_) => [
-                PopupMenuItem(value: 'rename', child: Text('Přejmenovat', style: RetroText.mono(21))),
-                PopupMenuItem(value: 'delete', child: Text('Smazat složku', style: RetroText.mono(21, color: RetroColors.red))),
+                PopupMenuItem(value: 'rename', child: Text(tr('Přejmenovat'), style: RetroText.mono(21))),
+                PopupMenuItem(value: 'delete', child: Text(tr('Smazat složku'), style: RetroText.mono(21, color: RetroColors.red))),
               ],
             ),
           ]),
@@ -248,8 +275,8 @@ class _FolderScreenState extends State<FolderScreen> {
                         padding: const EdgeInsets.all(20),
                         child: Text(
                             widget.books
-                                ? 'Kniha je prázdná. Přidej kapitoly (MP3, M4B, M4A). Seřadí se podle názvu a čísel.'
-                                : 'Složka je prázdná. Přidej MP3 nebo FLAC soubory, každý soubor bude jedno rádio.',
+                                ? tr('Kniha je prázdná. Přidej kapitoly (MP3, M4B, M4A). Seřadí se podle názvu a čísel.')
+                                : tr('Složka je prázdná. Přidej MP3 nebo FLAC soubory, každý soubor bude jedno rádio.'),
                             textAlign: TextAlign.center, style: RetroText.mono(21, color: RetroColors.textDim)),
                       ),
                     const SizedBox(height: 16),
@@ -265,7 +292,7 @@ class _FolderScreenState extends State<FolderScreen> {
                               children: [
                                 const Icon(Icons.library_music_outlined, size: 22),
                                 const SizedBox(width: 8),
-                                Text(widget.books ? 'Přidat kapitoly' : 'Přidat rádia (MP3, FLAC)', style: RetroText.mono(22, color: RetroColors.onAccent)),
+                                Text(widget.books ? tr('Přidat kapitoly') : tr('Přidat rádia (MP3, FLAC)'), style: RetroText.mono(22, color: RetroColors.onAccent)),
                               ],
                             ),
                     ),
@@ -278,7 +305,8 @@ class _FolderScreenState extends State<FolderScreen> {
 }
 
 class _InfoBox extends StatelessWidget {
-  const _InfoBox({this.books = false});
+  const _InfoBox({required this.root, this.books = false});
+  final String root;
   final bool books;
 
   @override
@@ -291,12 +319,10 @@ class _InfoBox extends StatelessWidget {
       ),
       child: Text(
         books
-            ? 'Tip: audioknihy jsou v aplikaci Soubory v části Na mém iPhonu > $kAppName > Audioknihy. '
-                'Každá podsložka je jedna kniha, kapitoly se řadí podle názvu a čísel (2 je před 10). '
-                'Aplikace si u každé knihy pamatuje kapitolu a místo, kde jsi skončil.'
-            : 'Tip: rádia jsou vidět i v aplikaci Soubory v části Na mém iPhonu > $kAppName > Rádia. '
-                'Složky a soubory tam můžeš kopírovat ve velkém, třeba z Macu přes Finder. '
-                'Název a obrázek rádia se berou z tagů souboru.',
+            ? '${Plat.ios ? tr('Tip: audioknihy jsou v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > Audioknihy.') : tr('Tip: všechno je ve složce {0}.', [root])} '
+                '${tr('Každá podsložka v Audioknihách je jedna kniha, kapitoly se řadí podle názvu a čísel (2 je před 10). Aplikace si u každé knihy pamatuje kapitolu a místo, kde jsi skončil.')}'
+            : '${Plat.ios ? tr('Tip: rádia jsou vidět i v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > Rádia.') : tr('Tip: všechno je ve složce {0}.', [root])} '
+                '${tr('Složky a soubory můžeš do Rádií kopírovat ve velkém. Název a obrázek rádia se berou z tagů souboru.')}',
         style: RetroText.mono(19, color: RetroColors.textDim),
       ),
     );
@@ -318,22 +344,24 @@ class _ShrinkSettings extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
-            child: Text('ÚSPORA MÍSTA', style: RetroText.mono(18, color: RetroColors.textDim, spacing: 2)),
+            child: Text(tr('ÚSPORA MÍSTA'), style: RetroText.mono(18, color: RetroColors.textDim, spacing: 2)),
           ),
           _ShrinkCard(app: app, books: false),
           const SizedBox(height: 10),
           _ShrinkCard(app: app, books: true),
-          _ToggleRow(
-            label: 'Živá aktivita',
-            note: 'Průběh převodu i na zamčené obrazovce a v Dynamic Islandu.',
+          if (Plat.liveActivities) _ToggleRow(
+            label: tr('Živá aktivita'),
+            note: tr('Průběh převodu i na zamčené obrazovce a v Dynamic Islandu.'),
             value: app.liveActivity,
             onChanged: app.setLiveActivity,
           ),
           Padding(
             padding: const EdgeInsets.only(left: 4),
             child: Text(
-              'Převod běží v telefonu, hodina zvuku trvá zhruba minutu. Nech aplikaci otevřenou '
-              '(nebo ať hraje rádio). Názvy, obrázky, frekvence, předvolby i rozehrané kapitoly zůstanou.',
+              Plat.desktop
+                  ? tr('Převod běží v počítači. Nech aplikaci otevřenou. Názvy, obrázky, frekvence, předvolby i rozehrané kapitoly zůstanou.')
+                  : tr('Převod běží v telefonu, hodina zvuku trvá zhruba minutu. Nech aplikaci otevřenou '
+                      '(nebo ať hraje rádio). Názvy, obrázky, frekvence, předvolby i rozehrané kapitoly zůstanou.'),
               style: RetroText.mono(17, color: RetroColors.textFaint),
             ),
           ),
@@ -354,21 +382,24 @@ class _ShrinkCard extends StatelessWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: RetroColors.panel,
-        title: Text(books ? 'Zmenšit audioknihy?' : 'Zmenšit rádia?', style: RetroText.title(22)),
+        title: Text(books ? tr('Zmenšit audioknihy?') : tr('Zmenšit rádia?'), style: RetroText.title(22)),
         content: Text(
-          '${books ? 'Všechny audioknihy' : 'Všechna rádia'} se převedou do ${q.note.split(',').first}. '
-          'Původní soubory se po úspěšném převodu smažou, vrátit to nejde. '
-          'Soubory, které už jsou úsporné, se přeskočí.',
+          tr(
+            books
+                ? tr('Všechny audioknihy se převedou do {0}. Původní soubory se po úspěšném převodu smažou, vrátit to nejde. Soubory, které už jsou úsporné, se přeskočí.')
+                : tr('Všechna rádia se převedou do {0}. Původní soubory se po úspěšném převodu smažou, vrátit to nejde. Soubory, které už jsou úsporné, se přeskočí.'),
+            [tr(q.note).split(',').first],
+          ),
           style: RetroText.mono(19, color: RetroColors.textDim),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Zrušit', style: RetroText.mono(20, color: RetroColors.textDim)),
+            child: Text(tr('Zrušit'), style: RetroText.mono(20, color: RetroColors.textDim)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Zmenšit', style: RetroText.mono(20, color: RetroColors.teal)),
+            child: Text(tr('Zmenšit'), style: RetroText.mono(20, color: RetroColors.teal)),
           ),
         ],
       ),
@@ -392,7 +423,7 @@ class _ShrinkCard extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(q.label, style: RetroText.mono(17, color: selected ? RetroColors.onAccent : RetroColors.text)),
+            Text(tr(q.label), style: RetroText.mono(17, color: selected ? RetroColors.onAccent : RetroColors.text)),
             Text('${q.mbPerHour} MB/H',
                 style: RetroText.condensed(15, color: selected ? RetroColors.onAccent : RetroColors.textDim)),
           ],
@@ -426,7 +457,7 @@ class _ShrinkCard extends StatelessWidget {
             children: [
               Icon(books ? Icons.menu_book_rounded : Icons.radio_rounded, size: 20, color: accent),
               const SizedBox(width: 8),
-              Text(books ? 'AUDIOKNIHY' : 'RÁDIA', style: RetroText.mono(20, color: RetroColors.text, spacing: 1.5)),
+              Text(books ? tr('AUDIOKNIHY') : tr('RÁDIA'), style: RetroText.mono(20, color: RetroColors.text, spacing: 1.5)),
               const Spacer(),
               // Behem prevodu je seznam souboru zastaraly, velikost by nesedela.
               if (!mine) Text(formatBytes(app.bytesOf(books)), style: RetroText.condensed(21, color: accent)),
@@ -445,7 +476,7 @@ class _ShrinkCard extends StatelessWidget {
             const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.only(left: 2),
-              child: Text(q.noteFor(books), style: RetroText.mono(17, color: RetroColors.textDim)),
+              child: Text(tr(q.noteFor(books)), style: RetroText.mono(17, color: RetroColors.textDim)),
             ),
             const SizedBox(height: 10),
             GestureDetector(
@@ -459,21 +490,23 @@ class _ShrinkCard extends StatelessWidget {
                 ),
                 child: Text(
                   other
-                      ? (books ? 'Počkej, převádí se rádia' : 'Počkej, převádí se audioknihy')
+                      ? (books ? tr('Počkej, převádí se rádia') : tr('Počkej, převádí se audioknihy'))
                       : empty
-                          ? (books ? 'Žádné audioknihy' : 'Žádná rádia')
-                          : (books ? 'Zmenšit audioknihy' : 'Zmenšit rádia'),
+                          ? (books ? tr('Žádné audioknihy') : tr('Žádná rádia'))
+                          : (books ? tr('Zmenšit audioknihy') : tr('Zmenšit rádia')),
                   style: RetroText.mono(20, color: canStart ? RetroColors.onAccent : RetroColors.textDim),
                 ),
               ),
             ),
             if (!sh.running && sh.books == books && sh.converted > 0) ...[
               const SizedBox(height: 8),
-              Text('Naposledy ušetřeno ${formatBytes(sh.savedBytes)} (${sh.converted} souborů).',
+              Text(tr('Naposledy ušetřeno {0} ({1} souborů).', [formatBytes(sh.savedBytes), sh.converted]),
                   style: RetroText.mono(17, color: RetroColors.textDim)),
             ],
           ] else ...[
-            Text('Převádím ${sh.done + 1} z ${sh.total}: ${sh.current ?? ''} (${formatBytes(sh.currentBytes)})',
+            Text(
+                tr('Převádím {0} z {1}: {2} ({3})',
+                    [sh.done + 1, sh.total, sh.current ?? '', formatBytes(sh.currentBytes)]),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: RetroText.mono(19, color: RetroColors.text)),
@@ -489,8 +522,8 @@ class _ShrinkCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-                'Zatím ušetřeno ${formatBytes(sh.savedBytes)}. Velké soubory trvají déle, '
-                'malé a už úsporné se přeskočí hned.',
+                tr('Zatím ušetřeno {0}. Velké soubory trvají déle, malé a už úsporné se přeskočí hned.',
+                    [formatBytes(sh.savedBytes)]),
                 style: RetroText.mono(17, color: RetroColors.textDim)),
             const SizedBox(height: 8),
             GestureDetector(
@@ -502,7 +535,7 @@ class _ShrinkCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: RetroColors.border, width: 2),
                 ),
-                child: Text('Zastavit po tomto souboru', style: RetroText.mono(19, color: RetroColors.textDim)),
+                child: Text(tr('Zastavit po tomto souboru'), style: RetroText.mono(19, color: RetroColors.textDim)),
               ),
             ),
           ],
@@ -558,7 +591,7 @@ class _VisualSettings extends StatelessWidget {
                           Expanded(child: VisualizerPreview(mode: i, colors: app.visColors, dynamics: app.visDyn)),
                           const SizedBox(height: 5),
                           Text(
-                            Visualizer.modeNames[i],
+                            tr(Visualizer.modeNames[i]),
                             style: RetroText.mono(17, color: app.visMode == i ? RetroColors.text : RetroColors.textDim),
                           ),
                         ],
@@ -570,10 +603,10 @@ class _VisualSettings extends StatelessWidget {
           );
         }),
         const SizedBox(height: 22),
-        _heading('DYNAMIKA'),
+        _heading(tr('DYNAMIKA')),
         Row(
           children: [
-            Text('Klidná', style: RetroText.mono(18, color: RetroColors.textDim)),
+            Text(tr('Klidná'), style: RetroText.mono(18, color: RetroColors.textDim)),
             Expanded(
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
@@ -586,22 +619,22 @@ class _VisualSettings extends StatelessWidget {
                 child: Slider(value: app.visDyn, onChanged: app.setVisDyn),
               ),
             ),
-            Text('Divoká', style: RetroText.mono(18, color: RetroColors.textDim)),
+            Text(tr('Divoká'), style: RetroText.mono(18, color: RetroColors.textDim)),
           ],
         ),
         Padding(
           padding: const EdgeInsets.only(left: 4),
           child: Text(
             app.visDyn < 0.35
-                ? 'Plynulý, klidný pohyb.'
+                ? tr('Plynulý, klidný pohyb.')
                 : (app.visDyn < 0.65
-                    ? 'Normální reakce na hudbu.'
-                    : 'Využije celý rozsah, rychle poskakuje do rytmu.'),
+                    ? tr('Normální reakce na hudbu.')
+                    : tr('Využije celý rozsah, rychle poskakuje do rytmu.')),
             style: RetroText.mono(17, color: RetroColors.textFaint),
           ),
         ),
         const SizedBox(height: 22),
-        _heading('BARVY'),
+        _heading(tr('BARVY')),
         LayoutBuilder(builder: (context, c) {
           final tileW = (c.maxWidth - 16) / 3;
           return Wrap(
@@ -635,7 +668,7 @@ class _VisualSettings extends StatelessWidget {
                         ),
                         const SizedBox(height: 5),
                         Text(
-                          VisScheme.all[i].name,
+                          tr(VisScheme.all[i].name),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: RetroText.mono(17, color: app.visColors == i ? RetroColors.text : RetroColors.textDim),
@@ -650,7 +683,7 @@ class _VisualSettings extends StatelessWidget {
         const SizedBox(height: 18),
         ],
         if (analysis) ...[
-        _heading('ROZBOR ZVUKU'),
+        _heading(tr('ROZBOR ZVUKU')),
         ValueListenableBuilder<int>(
           valueListenable: VisualAnalyzer.instance.changed,
           builder: (context, _, __) {
@@ -661,13 +694,13 @@ class _VisualSettings extends StatelessWidget {
             final missing = all.length - done;
             final String status;
             if (all.isEmpty) {
-              status = 'Zatím žádná rádia.';
+              status = tr('Zatím žádná rádia.');
             } else if (missing == 0) {
-              status = 'Hotovo: všech ${all.length} skladeb je rozebraných.';
+              status = tr('Hotovo: všech {0} skladeb je rozebraných.', [all.length]);
             } else if (busy) {
-              status = 'Rozebírám na pozadí: $done z ${all.length} hotovo…';
+              status = tr('Rozebírám na pozadí: {0} z {1} hotovo…', [done, all.length]);
             } else {
-              status = 'Rozebráno $done z ${all.length}. Zbytek se nepovedl.';
+              status = tr('Rozebráno {0} z {1}. Zbytek se nepovedl.', [done, all.length]);
             }
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -692,8 +725,8 @@ class _VisualSettings extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Text(
-                    'Každé rádio se rozebere jen jednou, výsledek zůstane ve složce Vizualizace. '
-                    'Když rádio smažeš nebo nahradíš, jeho rozbor se smaže sám.',
+                    tr('Každé rádio se rozebere jen jednou, výsledek zůstane ve složce Vizualizace. '
+                    'Když rádio smažeš nebo nahradíš, jeho rozbor se smaže sám.'),
                     style: RetroText.mono(17, color: RetroColors.textFaint),
                   ),
                 ),
@@ -708,7 +741,7 @@ class _VisualSettings extends StatelessWidget {
                         color: RetroColors.teal,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text('Rozebrat chybějící', style: RetroText.mono(20, color: RetroColors.onAccent)),
+                      child: Text(tr('Rozebrat chybějící'), style: RetroText.mono(20, color: RetroColors.onAccent)),
                     ),
                   ),
                 ],
@@ -720,56 +753,6 @@ class _VisualSettings extends StatelessWidget {
       ],
     );
   }
-}
-
-/// Vyber vzhledu: podle rezimu telefonu (zvlast skin pro svetly a tmavy rezim),
-/// nebo jeden skin natrvalo.
-class _SkinPicker extends StatelessWidget {
-  const _SkinPicker();
-
-  @override
-  Widget build(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: Skin.settings,
-      builder: (context, _, __) {
-        final system = Skin.followSystem;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 8),
-              child: Text('VZHLED', style: RetroText.mono(18, color: RetroColors.textDim, spacing: 2)),
-            ),
-            _ModeTabs(system: system),
-            const SizedBox(height: 14),
-            if (system) ...[
-              _label('Když má telefon světlý režim'),
-              _SkinRow(selectedId: Skin.lightId, onPick: Skin.setForLight),
-              const SizedBox(height: 12),
-              _label('Když má telefon tmavý režim'),
-              _SkinRow(selectedId: Skin.darkId, onPick: Skin.setForDark),
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.only(left: 4),
-                child: Text(
-                  Skin.systemIsDark ? 'Telefon má teď tmavý režim.' : 'Telefon má teď světlý režim.',
-                  style: RetroText.mono(17, color: RetroColors.textFaint),
-                ),
-              ),
-            ] else ...[
-              _label('Vzhled natrvalo'),
-              _SkinRow(selectedId: Skin.fixedId, onPick: Skin.setFixed),
-            ],
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _label(String t) => Padding(
-        padding: const EdgeInsets.only(left: 4, bottom: 6),
-        child: Text(t, style: RetroText.mono(19, color: RetroColors.text)),
-      );
 }
 
 /// Prepinac PODLE TELEFONU / NATRVALO.
@@ -803,9 +786,9 @@ class _ModeTabs extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Row(
         children: [
-          tab('Podle telefonu', system, () => Skin.setFollowSystem(true)),
+          tab((Plat.desktop ? tr('Podle systému') : tr('Podle telefonu')), system, () => Skin.setFollowSystem(true)),
           const SizedBox(width: 2),
-          tab('Natrvalo', !system, () => Skin.setFollowSystem(false)),
+          tab(tr('Natrvalo'), !system, () => Skin.setFollowSystem(false)),
         ],
       ),
     );
@@ -862,7 +845,7 @@ class _SkinRow extends StatelessWidget {
                           ),
                       ],
                     ),
-                    Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.mono(17, color: p.text)),
+                    Text(tr(p.name), maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.mono(17, color: p.text)),
                   ],
                 ),
               ),
@@ -935,9 +918,9 @@ Future<String?> askName(
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('Zrušit', style: RetroText.mono(21, color: RetroColors.textDim)),
+              child: Text(tr('Zrušit'), style: RetroText.mono(21, color: RetroColors.textDim)),
             ),
-            TextButton(onPressed: submit, child: Text('Uložit', style: RetroText.mono(21, color: RetroColors.teal))),
+            TextButton(onPressed: submit, child: Text(tr('Uložit'), style: RetroText.mono(21, color: RetroColors.teal))),
           ],
         );
       },
@@ -954,11 +937,11 @@ Future<bool> confirm(BuildContext context, String title, String body) async {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: Text('Zrušit', style: RetroText.mono(21, color: RetroColors.textDim)),
+          child: Text(tr('Zrušit'), style: RetroText.mono(21, color: RetroColors.textDim)),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),
-          child: Text('Smazat', style: RetroText.mono(21, color: RetroColors.red)),
+          child: Text(tr('Smazat'), style: RetroText.mono(21, color: RetroColors.red)),
         ),
       ],
     ),
@@ -1008,7 +991,7 @@ class _AppearanceGroupState extends State<_AppearanceGroup> {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
-          child: Text('VZHLED A IKONA', style: RetroText.mono(18, color: RetroColors.textDim, spacing: 2)),
+          child: Text(tr('VZHLED A IKONA'), style: RetroText.mono(18, color: RetroColors.textDim, spacing: 2)),
         ),
         Container(
           decoration: BoxDecoration(
@@ -1021,53 +1004,62 @@ class _AppearanceGroupState extends State<_AppearanceGroup> {
               ValueListenableBuilder<int>(
                 valueListenable: Skin.settings,
                 builder: (context, _, __) => _NavRow(
-                  label: 'Téma',
-                  value: Skin.followSystem ? 'Podle telefonu' : Skin.byId(Skin.fixedId).name,
-                  onTap: () => _open('TÉMA', () => const _ThemePage()),
+                  label: tr('Téma'),
+                  value: Skin.followSystem ? (Plat.desktop ? tr('Podle systému') : tr('Podle telefonu')) : tr(Skin.byId(Skin.fixedId).name),
+                  onTap: () => _open(tr('TÉMA'), () => const _ThemePage()),
                 ),
               ),
               Container(height: 1.5, color: RetroColors.borderDim),
               ValueListenableBuilder<String>(
                 valueListenable: AppIcons.current,
                 builder: (context, id, __) => _NavRow(
-                  label: 'Ikona aplikace',
-                  value: AppIcons.byId(id).name,
-                  onTap: () => _open('IKONA APLIKACE', () => const _IconPage()),
+                  label: tr('Ikona aplikace'),
+                  value: tr(AppIcons.byId(id).name),
+                  onTap: () => _open(tr('IKONA APLIKACE'), () => const _IconPage()),
                 ),
               ),
               Container(height: 1.5, color: RetroColors.borderDim),
               _NavRow(
-                label: 'Video vizualizace',
-                value: app.wmpRandom ? 'Náhodně' : WmpVisual.presetNames[app.wmpPreset % WmpVisual.presetCount],
+                label: tr('Video vizualizace'),
+                value: app.wmpRandom ? tr('Náhodně') : tr(WmpVisual.presetNames[app.wmpPreset % WmpVisual.presetCount]),
                 onTap: () => _open(
-                  'VIDEO VIZUALIZACE',
+                  tr('VIDEO VIZUALIZACE'),
                   () => ListenableBuilder(listenable: app, builder: (context, _) => _WmpPage(app: app)),
                 ),
               ),
               Container(height: 1.5, color: RetroColors.borderDim),
-              _NavRow(
-                label: 'Oznámení',
-                value: '${app.popsOn} z ${AppController.popupKinds.length}',
-                onTap: () => _open(
-                  'OZNÁMENÍ',
-                  () => ListenableBuilder(listenable: app, builder: (context, _) => _PopupsPage(app: app)),
+              ValueListenableBuilder<String>(
+                valueListenable: L.mode,
+                builder: (context, mode, _) => _NavRow(
+                  label: tr('Jazyk'),
+                  value: tr(L.modes[mode] ?? ''),
+                  onTap: () => _open(tr('JAZYK'), () => const _LangPage()),
                 ),
               ),
               Container(height: 1.5, color: RetroColors.borderDim),
               _NavRow(
-                label: 'Živá aktivita',
-                value: app.livePlayer ? 'Zapnutá' : 'Vypnutá',
+                label: tr('Oznámení'),
+                value: tr('{0} z {1}', [app.popsOn, AppController.popupKinds.length]),
                 onTap: () => _open(
-                  'ŽIVÁ AKTIVITA',
+                  tr('OZNÁMENÍ'),
+                  () => ListenableBuilder(listenable: app, builder: (context, _) => _PopupsPage(app: app)),
+                ),
+              ),
+              if (Plat.liveActivities) Container(height: 1.5, color: RetroColors.borderDim),
+              if (Plat.liveActivities) _NavRow(
+                label: tr('Živá aktivita'),
+                value: app.livePlayer ? tr('Zapnutá') : tr('Vypnutá'),
+                onTap: () => _open(
+                  tr('ŽIVÁ AKTIVITA'),
                   () => ListenableBuilder(listenable: app, builder: (context, _) => _LivePage(app: app)),
                 ),
               ),
               Container(height: 1.5, color: RetroColors.borderDim),
               _NavRow(
-                label: 'Vizualizér',
-                value: Visualizer.modeNames[app.visMode],
+                label: tr('Vizualizér'),
+                value: tr(Visualizer.modeNames[app.visMode]),
                 onTap: () => _open(
-                  'VIZUALIZÉR',
+                  tr('VIZUALIZÉR'),
                   () => ListenableBuilder(
                     listenable: app,
                     builder: (context, _) => ListView(
@@ -1257,7 +1249,7 @@ class _ThemePageState extends State<_ThemePage> {
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Text(
-                  _forDark ? 'Vzhled, když má telefon tmavý režim.' : 'Vzhled, když má telefon světlý režim.',
+                  _forDark ? tr('Vzhled v tmavém režimu.') : tr('Vzhled ve světlém režimu.'),
                   style: RetroText.mono(17, color: RetroColors.textFaint),
                 ),
               ),
@@ -1266,8 +1258,8 @@ class _ThemePageState extends State<_ThemePage> {
             for (final p in RetroPalette.all)
               _PickRow(
                 leading: _PaletteSwatch(p),
-                title: p.name,
-                note: p.isLight ? 'světlý' : 'tmavý',
+                title: tr(p.name),
+                note: p.isLight ? tr('světlý') : tr('tmavý'),
                 selected: p.id == selected,
                 onTap: () => pick(p),
               ),
@@ -1311,9 +1303,9 @@ class _SlotTabs extends StatelessWidget {
         );
     return Row(
       children: [
-        tab('Světlý režim', Icons.light_mode_rounded, !forDark, false),
+        tab(tr('Světlý režim'), Icons.light_mode_rounded, !forDark, false),
         const SizedBox(width: 8),
-        tab('Tmavý režim', Icons.dark_mode_rounded, forDark, true),
+        tab(tr('Tmavý režim'), Icons.dark_mode_rounded, forDark, true),
       ],
     );
   }
@@ -1336,23 +1328,29 @@ class _IconPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 child: Image.asset(o.asset, width: 60, height: 60, fit: BoxFit.cover),
               ),
-              title: o.name,
+              title: tr(o.name),
               selected: o.id == current,
               onTap: () async {
                 final ok = await AppIcons.set(o);
-                if (!ok && context.mounted) _toast(context, 'Ikonu se nepodařilo změnit');
+                if (!ok && context.mounted) _toast(context, tr('Ikonu se nepodařilo změnit'));
               },
             );
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
           children: [
-            section('NEON'),
+            section(tr('NEON')),
             for (final o in AppIcons.all.where((o) => !o.container)) row(o),
-            section('KONTEJNER'),
+            section(tr('KONTEJNER')),
             for (final o in AppIcons.all.where((o) => o.container)) row(o),
             const SizedBox(height: 14),
             Text(
-              'Po změně ikony iPhone ukáže krátké upozornění, to je normální.',
+              Plat.ios
+                  ? tr('Po změně ikony iPhone ukáže krátké upozornění, to je normální.')
+                  : Plat.android
+                      ? tr('Ikona na ploše se může změnit až za pár vteřin.')
+                      : Plat.mac
+                          ? tr('Ikona se mění v Docku, dokud aplikace běží.')
+                          : tr('Ikona se mění na hlavním panelu, dokud aplikace běží.'),
               style: RetroText.mono(17, color: RetroColors.textFaint),
             ),
           ],
@@ -1458,7 +1456,7 @@ class _WmpPage extends StatelessWidget {
                   border: Border.all(color: RetroColors.border, width: 1.5),
                 ),
                 child: Text(
-                  e.key,
+                  tr(e.key),
                   style: RetroText.mono(19, color: selected == e.value ? RetroColors.onAccent : RetroColors.textDim),
                 ),
               ),
@@ -1483,39 +1481,39 @@ class _WmpPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
       children: [
         Text(
-          'Efekt na displeji místo obrázku alba: ze starého Windows Media Playeru a z Winampu (Geiss). '
-          'Zapíná se přepínačem vlevo nahoře na obrázku, klepnutím na efekt přepneš na další.',
+          tr('Efekt na displeji místo obrázku alba: ze starého Windows Media Playeru a z Winampu (Geiss). '
+          'Zapíná se přepínačem vlevo nahoře na obrázku, klepnutím na efekt přepneš na další.'),
           style: RetroText.mono(17, color: RetroColors.textFaint),
         ),
         const SizedBox(height: 8),
         _ToggleRow(
-          label: 'Náhodně střídat a míchat',
-          note: 'Jako originál: efekty se samy mění do rytmu a občas se dva smíchají dohromady.',
+          label: tr('Náhodně střídat a míchat'),
+          note: tr('Jako originál: efekty se samy mění do rytmu a občas se dva smíchají dohromady.'),
           value: app.wmpRandom,
           onChanged: app.setWmpRandom,
         ),
         if (app.wmpRandom) ...[
           const SizedBox(height: 12),
-          _caption('Jak často'),
+          _caption(tr('Jak často')),
           _chips<double>(intervals, app.wmpInterval, app.setWmpInterval),
           const SizedBox(height: 14),
-          _caption('Které efekty'),
+          _caption(tr('Které efekty')),
           _chips<int>(styles, app.wmpStyle, app.setWmpStyle),
           const SizedBox(height: 6),
         ],
         const SizedBox(height: 12),
-        _caption('Skládání efektů na sebe'),
+        _caption(tr('Skládání efektů na sebe')),
         _chips<int>(stacks, app.wmpStack, app.setWmpStack),
         Padding(
           padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
           child: Text(
-            'Na hlavní efekt se pokládají další (Windows na Windows, Geiss na Geisse) a samy se '
-            'střídají. Občas: nanejvýš jeden navíc. Často: jeden až dva.',
+            tr('Na hlavní efekt se pokládají další (Windows na Windows, Geiss na Geisse) a samy se '
+            'střídají. Občas: nanejvýš jeden navíc. Často: jeden až dva.'),
             style: RetroText.mono(17, color: RetroColors.textFaint),
           ),
         ),
         _ToggleRow(
-          label: 'Ukazovat název efektu',
+          label: tr('Ukazovat název efektu'),
           value: app.pop('wmp'),
           onChanged: (v) => app.setPop('wmp', v),
         ),
@@ -1523,7 +1521,7 @@ class _WmpPage extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
-            app.wmpRandom ? 'EFEKTY (ZAČÍNÁ SE VYBRANÝM)' : 'EFEKT',
+            app.wmpRandom ? tr('EFEKTY (ZAČÍNÁ SE VYBRANÝM)') : tr('EFEKT'),
             style: RetroText.mono(18, color: RetroColors.textDim, spacing: 2),
           ),
         ),
@@ -1570,7 +1568,7 @@ class _WmpPage extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        Text(WmpVisual.presetNames[i], style: RetroText.mono(18, color: RetroColors.text)),
+                        Text(tr(WmpVisual.presetNames[i]), style: RetroText.mono(18, color: RetroColors.text)),
                       ],
                     ),
                   ),
@@ -1592,27 +1590,75 @@ class _LivePage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
       children: [
         Text(
-          'Nightwave na zamčené obrazovce a v Dynamic Islandu. Na iPhonu musí být živé aktivity '
-          'povolené (Nastavení, Nightwave, Živé aktivity).',
+          tr('Nightwave na zamčené obrazovce a v Dynamic Islandu. Na iPhonu musí být živé aktivity '
+          'povolené (Nastavení, Nightwave, Živé aktivity).'),
           style: RetroText.mono(17, color: RetroColors.textFaint),
         ),
         const SizedBox(height: 8),
         _ToggleRow(
-          label: 'Přehrávání a vizualizér',
-          note: 'Co hraje a pod tím svítící sloupce vizualizéru do rytmu (iOS je obnovuje asi jednou '
-              'za sekundu). U audioknihy postup kapitoly. Ovládání je v přehrávači na zamčené obrazovce.',
+          label: tr('Přehrávání a vizualizér'),
+          note: tr('Co hraje a pod tím svítící sloupce vizualizéru do rytmu (iOS je obnovuje asi jednou '
+              'za sekundu). U audioknihy postup kapitoly. Ovládání je v přehrávači na zamčené obrazovce.'),
           value: app.livePlayer,
           onChanged: app.setLivePlayer,
         ),
         _ToggleRow(
-          label: 'Zmenšování souborů',
-          note: 'Průběh převodu v Úspoře místa.',
+          label: tr('Zmenšování souborů'),
+          note: tr('Průběh převodu v Úspoře místa.'),
           value: app.liveActivity,
           onChanged: app.setLiveActivity,
         ),
       ],
     );
   }
+}
+
+/// Vyber jazyka aplikace.
+class _LangPage extends StatelessWidget {
+  const _LangPage();
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+        valueListenable: L.mode,
+        builder: (context, mode, _) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+        children: [
+          for (final e in L.modes.entries)
+            _PickRow(
+              leading: const Icon(Icons.language_rounded, size: 30),
+              title: tr(e.value),
+              selected: e.key == mode,
+              onTap: () => L.set(e.key),
+            ),
+        ],
+        ),
+      );
+}
+
+/// Android: vysvetli a otevre povoleni pristupu ke slozce Nightwave.
+Future<void> askForStorage(BuildContext context) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      backgroundColor: RetroColors.panel,
+      title: Text(tr('Složka Nightwave v telefonu'), style: RetroText.title(22)),
+      content: Text(
+        tr('Aby se rádia a audioknihy daly kopírovat ve velkém, může mít Nightwave vlastní složku přímo v úložišti telefonu. Android k tomu chce povolit přístup ke všem souborům. Bez toho aplikace funguje taky, jen se soubory přidávají po jednom.'),
+        style: RetroText.mono(19, color: RetroColors.textDim),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(tr('Teď ne'), style: RetroText.mono(20, color: RetroColors.textDim)),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(tr('Povolit'), style: RetroText.mono(20, color: RetroColors.teal)),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) await AudioAnalyzer.openStorageSettings();
 }
 
 class _PopupsPage extends StatelessWidget {
@@ -1625,13 +1671,13 @@ class _PopupsPage extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
       children: [
         Text(
-          'Která krátká oznámení se mají ukazovat. Chybová hlášení se ukážou vždy.',
+          tr('Která krátká oznámení se mají ukazovat. Chybová hlášení se ukážou vždy.'),
           style: RetroText.mono(17, color: RetroColors.textFaint),
         ),
         const SizedBox(height: 8),
         for (final e in AppController.popupKinds.entries)
           _ToggleRow(
-            label: e.value,
+            label: tr(e.value),
             value: app.pop(e.key),
             onChanged: (v) => app.setPop(e.key, v),
           ),

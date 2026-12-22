@@ -1,4 +1,5 @@
 /// Datove modely: slozka (skupina radii) a stanice (jeden soubor).
+import 'l10n.dart';
 import 'mix.dart';
 
 class Station {
@@ -85,17 +86,17 @@ class RadioFolder {
 
   String get countLabel {
     final n = stations.length;
-    if (n == 1) return '1 stanice';
-    if (n >= 2 && n <= 4) return '$n stanice';
-    return '$n stanic';
+    if (n == 1) return tr('1 stanice');
+    if (n >= 2 && n <= 4) return tr('{0} stanice', [n]);
+    return tr('{0} stanic', [n]);
   }
 
   /// Pro audioknihy: "12 kapitol".
   String get chapterLabel {
     final n = stations.length;
-    if (n == 1) return '1 kapitola';
-    if (n >= 2 && n <= 4) return '$n kapitoly';
-    return '$n kapitol';
+    if (n == 1) return tr('1 kapitola');
+    if (n >= 2 && n <= 4) return tr('{0} kapitoly', [n]);
+    return tr('{0} kapitol', [n]);
   }
 
   /// Obal: prvni soubor, ktery nejaky obrazek ma.
