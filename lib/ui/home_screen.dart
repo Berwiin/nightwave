@@ -791,19 +791,20 @@ class _TopBar extends StatelessWidget {
               onLogo();
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  SizedBox(height: (38 - logoHeight) / 2),
+                  SizedBox(height: 2 + (38 - logoHeight) / 2),
                   NightwaveLogo(books: books, width: logoWidth),
                   SizedBox(height: 2 + (38 - logoHeight) / 2),
                   // Pevna sirka: nazev je vzdy na stredu a sipka na stejnem miste.
                   SizedBox(
                     width: logoWidth < 150 ? logoWidth : 150,
+                    height: 16,
                     child: Row(
                       children: [
-                        const SizedBox(width: 18),
+                        const SizedBox(width: 16),
                         Expanded(
                           child: Text(
                             (title ?? placeholder).toUpperCase(),
@@ -813,7 +814,7 @@ class _TopBar extends StatelessWidget {
                             style: RetroText.mono(16, color: RetroColors.textDim, spacing: 1.5),
                           ),
                         ),
-                        Icon(Icons.arrow_drop_down_rounded, color: RetroColors.textDim, size: 18),
+                        Icon(Icons.arrow_drop_down_rounded, color: RetroColors.textDim, size: 16),
                       ],
                     ),
                   ),

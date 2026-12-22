@@ -65,6 +65,10 @@ jobs:
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Misto na disku pro emulator
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules &
+          rm -rf build/app; wait; df -h / | tail -1
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -74,6 +78,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
           script: bash scripts/test_android.sh
+      - name: Nahledy
+        if: always()
+        shell: bash
+        run: python3 scripts/ci_nahledy.py build/snimky || python scripts/ci_nahledy.py build/snimky || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: snimky-android, path: build/snimky, retention-days: 3 }
@@ -94,6 +102,8 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: fixtures, path: assets/test }
       - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
+      # Server nema zvukovou kartu, bez ni by se prehravani neposouvalo.
+      - uses: LABSN/sound-ci-helpers@v1
       - run: flutter test integration_test/app_test.dart -d windows --dart-define=SHOTS="$(cygpath -m "$PWD")/build/snimky"
       - name: Hotova aplikace se spusti
         if: always()
@@ -110,6 +120,10 @@ jobs:
           New-Item -ItemType Directory -Force build/snimky | Out-Null
           $i.Save("$PWD/build/snimky/plocha.png")
           Stop-Process -Id $p.Id
+      - name: Nahledy
+        if: always()
+        shell: bash
+        run: python3 scripts/ci_nahledy.py build/snimky || python scripts/ci_nahledy.py build/snimky || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: snimky-windows, path: build/snimky, retention-days: 3 }
@@ -133,6 +147,10 @@ jobs:
       - name: DMG a hotova aplikace
         if: always()
         run: bash scripts/test_dmg.sh
+      - name: Nahledy
+        if: always()
+        shell: bash
+        run: python3 scripts/ci_nahledy.py build/snimky || python scripts/ci_nahledy.py build/snimky || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: snimky-macos, path: build/snimky, retention-days: 3 }
