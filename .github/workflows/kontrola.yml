@@ -1,0 +1,28 @@
+name: Kontrola
+on:
+  push:
+    branches: [platformy]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter --version
+      - run: |
+          sed -i 's/^  sensors_plus:.*/&\n  just_audio_media_kit: any\n  media_kit_libs_windows_audio: any/' pubspec.yaml
+          flutter pub get
+          grep -A8 -E "^  (just_audio|just_audio_media_kit|just_audio_platform_interface|media_kit|audio_service|audio_service_platform_interface|audio_session|file_picker|flutter_volume_controller|sensors_plus|audio_metadata_reader):" pubspec.lock | grep -E "^  [a-z]|version"
+      - run: flutter analyze || true
+      - name: Zdroje
+        if: always()
+        run: |
+          C=~/.pub-cache/hosted/pub.dev
+          for p in just_audio just_audio_media_kit audio_service audio_session flutter_volume_controller sensors_plus file_picker; do echo "=== $p"; sed -n '/^flutter:/,$p' $C/$p-[0-9]*/pubspec.yaml; done
+          echo "=== ASPI"; head -60 $C/audio_service_platform_interface-*/lib/audio_service_platform_interface.dart
+          echo "=== SESSION"; sed -n 1,260p $C/audio_session-*/lib/src/core.dart
+          echo "=== JAMK"; cat $C/just_audio_media_kit-*/lib/*.dart $C/just_audio_media_kit-*/lib/src/*.dart 2>/dev/null
