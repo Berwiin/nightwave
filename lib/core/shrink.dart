@@ -113,8 +113,8 @@ class ShrinkService extends ChangeNotifier {
     if (tmp.existsSync()) tmp.deleteSync();
     final r = await AudioAnalyzer.convert(path: s.path, out: tmp.path, bitrate: q.bitrate, he: q.he);
     if (r != 'ok' || !tmp.existsSync()) return;
-    // iPhone a Mac prenesou tagy uz pri prevodu.
-    if (Plat.android || Plat.windows) await _copyTags(s.path, tmp.path);
+    // Na vsech systemech: iPhone a Mac nazev z FLAC sami nekdy neprenesou.
+    await _copyTags(s.path, tmp.path);
     final after = tmp.lengthSync();
     // Jen kdyz je to opravdu znatelne mensi, jinak nechat original.
     if (after <= 0 || after >= before * 0.92) return;
@@ -234,6 +234,8 @@ Future<void> _copyTags(String from, String to) async {
   try {
     await Isolate.run(() async {
       final m = readMetadata(File(from), getImage: true);
+      // Bez nazvu neni co prepisovat, nechat to, co prenesl prevod.
+      if ((m.title ?? '').trim().isEmpty && m.pictures.isEmpty) return;
       await Mp4Tags.write(to,
           title: m.title,
           artist: m.artist,

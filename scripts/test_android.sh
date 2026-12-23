@@ -12,19 +12,21 @@ adb shell settings put global window_animation_scale 0
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
 adb shell appops set cz.wave.nightwave MANAGE_EXTERNAL_STORAGE deny
 adb logcat -c
+# Log se uklada prubezne, at je videt i posledni chvile pred pripadnym padem.
+"$ADB" logcat -v time > $S/logcat.txt 2>&1 &
 adb shell am start -n cz.wave.nightwave/com.ryanheise.audioservice.AudioServiceActivity
 R=1
 for i in $(seq 1 150); do
   sleep 5
-  adb logcat -d -s flutter:V > $S/test.txt
+  grep -a flutter $S/logcat.txt > $S/test.txt
   if grep -q "VSE V PORADKU" $S/test.txt; then R=0; break; fi
   if grep -qE "Some tests failed|EXCEPTION CAUGHT BY FLUTTER TEST" $S/test.txt; then sleep 3; break; fi
   if ! adb shell pidof cz.wave.nightwave >/dev/null; then echo "Aplikace uz nebezi"; break; fi
   [ $((i % 6)) = 0 ] && { tail -1 $S/test.txt; adb pull /sdcard/Pictures/nw $S/ >/dev/null 2>&1; }
   adb get-state >/dev/null 2>&1 || { echo 'Emulator spadl'; tail -5 $S/test.txt; free -m; break; }
 done
-adb logcat -d -s flutter:V | cut -c1-300 | tail -150
-adb logcat -d > $S/logcat.txt
+grep -a flutter $S/logcat.txt | cut -c1-300 | tail -150
+[ $R = 0 ] || { echo '--- konec logu'; tail -40 $S/logcat.txt | cut -c1-240; echo '--- pamet serveru'; free -m; sudo dmesg | grep -iE 'oom|killed|segfault|trap' | tail -8; }
 grep -E "FATAL|AndroidRuntime" -A12 $S/logcat.txt | head -60
 adb exec-out screencap -p > $S/konec.png
 adb shell cmd statusbar expand-notifications; sleep 3; adb exec-out screencap -p > $S/oznameni.png

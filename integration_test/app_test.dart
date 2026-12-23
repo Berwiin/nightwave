@@ -326,6 +326,7 @@ void main() {
     await app.selectStation(app.stations.indexOf(small));
     await expectPlaying('zmensena stanice');
 
+    log('novy rozbor');
     // Zmensene soubory se rozeberou znovu, i kdyz nazev zustal (M4A).
     app.analyzeAllVisuals();
     expect(await waitFor(() => app.visualTargets.every(VisualAnalyzer.instance.isDone), seconds: 60), isTrue,
@@ -334,6 +335,7 @@ void main() {
     // Vsechny vzhledy.
     await Skin.setFollowSystem(false);
     for (final skin in RetroPalette.all) {
+      log('vzhled ${skin.id}');
       await Skin.setFixed(skin);
       await run(900);
       if (const ['chrome', 'glass', 'dark'].any(skin.id.contains)) await shot('10_vzhled_${skin.id}');

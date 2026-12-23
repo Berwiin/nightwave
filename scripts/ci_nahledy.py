@@ -6,7 +6,7 @@ except ImportError:
     subprocess.run([sys.executable, '-m', 'pip', 'install', '-q', '--break-system-packages', 'pillow'], check=True)
     sys.path.append(site.getusersitepackages())
     from PIL import Image
-files = sorted(glob.glob(os.path.join(sys.argv[1], '**', '*.png'), recursive=True))
+files = [f for f in sorted(glob.glob(os.path.join(sys.argv[1], '**', '*.png'), recursive=True)) if os.path.getsize(f) > 100]
 if '--cele' in sys.argv:
     # Ukazky do README: kazdy snimek cely.
     for f in files:
