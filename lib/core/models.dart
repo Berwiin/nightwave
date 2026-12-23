@@ -78,7 +78,10 @@ class Station {
 }
 
 class RadioFolder {
-  RadioFolder({required this.name, required this.path, required this.stations});
+  RadioFolder({required this.name, required this.path, required this.stations, this.cover});
+
+  /// Obal knihy jako obrazek ve slozce (cover.jpg).
+  final String? cover;
 
   final String name;
   final String path;
@@ -101,6 +104,7 @@ class RadioFolder {
 
   /// Obal: prvni soubor, ktery nejaky obrazek ma.
   String? get artPath {
+    if (cover != null) return cover;
     for (final s in stations) {
       if (s.artPath != null) return s.artPath;
     }

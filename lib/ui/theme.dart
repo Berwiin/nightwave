@@ -440,6 +440,14 @@ class RetroColors {
   static Color get borderDim => _p.borderDim;
   static Color get edge => _p.edge;
   static Color get text => _p.text;
+  /// Pismo na plose v barve textu (vybrany radek): pozadi skinu, kdyz je
+  /// dost kontrastni, jinak bila nebo cerna (Chrom, Kancelar 95).
+  static Color get onText {
+    final b = bg.computeLuminance();
+    if (text.computeLuminance() > 0.4) return b < 0.2 ? bg : const Color(0xFF15131C);
+    return b > 0.6 ? bg : const Color(0xFFFFFFFF);
+  }
+
   static Color get textDim => _p.textDim;
   static Color get textFaint => _p.textFaint;
   static Color get teal => _p.teal;

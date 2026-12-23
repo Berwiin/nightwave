@@ -177,14 +177,7 @@ class LibraryService {
     );
     if (spec.isEmpty) return null;
     // Obrazek stanice: cover.jpg / folder.jpg (nebo .png) ve slozce.
-    String? art;
-    for (final n in const ['cover.jpg', 'cover.png', 'folder.jpg', 'folder.png', 'Cover.jpg', 'Folder.jpg']) {
-      final f = File(p.join(dir.path, n));
-      if (f.existsSync()) {
-        art = f.path;
-        break;
-      }
-    }
+    final art = _coverIn(dir);
     return Station(
       path: dir.path,
       relPath: rel,
@@ -349,7 +342,8 @@ class LibraryService {
         if (books && items.map((e) => e.title).toSet().length < items.length) {
           items = [for (final e in items) e.copyWith(title: _titleFromFile(e.path))];
         }
-        result.add(RadioFolder(name: folderName, path: dir.path, stations: items));
+        if (books) items = _dropNumbers(items);
+        result.add(RadioFolder(name: folderName, path: dir.path, stations: items, cover: books ? _coverIn(dir) : null));
       }
       return result;
     }
@@ -447,6 +441,31 @@ class LibraryService {
   String _imageExt(Uint8List b) {
     if (b.length > 3 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E) return 'png';
     return 'jpg';
+  }
+
+  /// Obrazek ve slozce: cover nebo folder, jinak jediny obrazek, ktery v ni je.
+  String? _coverIn(Directory dir) {
+    final images = [
+      for (final f in dir.listSync().whereType<File>())
+        if (const ['.jpg', '.jpeg', '.png'].contains(p.extension(f.path).toLowerCase()) &&
+            !p.basename(f.path).startsWith('.'))
+          f.path,
+    ];
+    for (final i in images) {
+      if (const ['cover', 'folder'].contains(p.basenameWithoutExtension(i).toLowerCase())) return i;
+    }
+    return images.length == 1 ? images.single : null;
+  }
+
+  static final _leadNumber = RegExp(r'^\d{1,3}(?:\s*[-.)_]\s*|\s+)(?=\D)');
+
+  /// Kapitoly "01 Odlet", "02 Navrat": poradove cislo ukazuje seznam sam,
+  /// v nazvu by bylo dvakrat. Jen kdyz ho maji vsechny kapitoly.
+  List<Station> _dropNumbers(List<Station> items) {
+    if (items.length < 2 || !items.every((e) => _leadNumber.hasMatch(e.title))) return items;
+    final names = [for (final e in items) e.title.replaceFirst(_leadNumber, '')];
+    if (names.toSet().length < names.length) return items;
+    return [for (var i = 0; i < items.length; i++) items[i].copyWith(title: names[i])];
   }
 
   String _titleFromFile(String path) =>

@@ -106,7 +106,7 @@ class _DeskRowState extends State<DeskRow> {
   @override
   Widget build(BuildContext context) {
     final on = widget.selected;
-    final fg = on ? RetroColors.bg : RetroColors.text;
+    final fg = on ? RetroColors.onText : RetroColors.text;
     final style = RetroText.mono(21, color: fg, spacing: 0.6);
     return MouseRegion(
       cursor: SystemMouseCursors.click,

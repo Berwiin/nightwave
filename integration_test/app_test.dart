@@ -120,13 +120,14 @@ void main() {
       await run(1500);
       await shot('w1_radio');
       await tester.tap(find.text('Knihy'));
+      expect(await waitFor(() => app.isBooks && app.episodeIndex >= 0, seconds: 10), isTrue, reason: 'prepnuti na knihy');
       await run(900);
-      expect(app.isBooks, isTrue);
       await tester.tap(find.text('Kapitola první').first);
+      expect(await waitFor(() => app.isOn, seconds: 10), isTrue, reason: 'klik na kapitolu');
       await run(1500);
-      expect(app.isOn, isTrue);
       await shot('w2_knihy');
       await tester.tap(find.text('Rádia'));
+      expect(await waitFor(() => !app.isBooks, seconds: 10), isTrue, reason: 'prepnuti na radia');
       await run(900);
       await tester.tap(find.text('Nastavení'));
       await run(900);

@@ -32,8 +32,8 @@ void main() {
       }
     }
 
-    Future<void> shot(String name, {Finder? of, double width = 2000}) async {
-      final r = tester.getRect(of ?? find.byType(HomeScreen));
+    Future<void> shot(String name, {Finder? of, Rect? rect, double width = 2000}) async {
+      final r = rect ?? tester.getRect(of ?? find.byType(HomeScreen));
       await tester.runAsync(() async {
         // ignore: invalid_use_of_protected_member
         final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
@@ -161,11 +161,12 @@ void main() {
     await app.selectEpisode(5);
     await run(5200);
     await shot('tel_kniha', width: 860);
+    final phone = tester.getRect(find.byType(HomeScreen));
     await tester.tap(find.text('1,25×').first);
     await run(900);
-    await shot('tel_rychlost', width: 860, of: find.byType(AppFrame).first);
+    await shot('tel_rychlost', width: 860, rect: phone);
     await tester.tap(find.text('Normální rychlost'));
-    await tester.tapAt(tester.getTopLeft(find.byType(HomeScreen)) + const Offset(30, 60));
+    await tester.tapAt(phone.topLeft + const Offset(30, 60));
     await run(700);
     await app.setMode(AppMode.radio);
     for (final (id, s) in [('vapor', 'Disko 80'), ('miami', 'Vlna FM'), ('sunset', 'Ranní hory'), ('glass', 'Noční město'), ('gameboy', 'Půlnoční moře'), ('win95', 'Disko 80')]) {

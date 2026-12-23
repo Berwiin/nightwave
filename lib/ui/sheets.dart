@@ -77,8 +77,8 @@ class RetroListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? RetroColors.bg : RetroColors.text;
-    final dim = selected ? RetroColors.bg.withValues(alpha: 0.7) : RetroColors.textDim;
+    final fg = selected ? RetroColors.onText : RetroColors.text;
+    final dim = selected ? RetroColors.onText.withValues(alpha: 0.7) : RetroColors.textDim;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
@@ -323,7 +323,7 @@ Future<void> showEpisodeSheet(BuildContext context, AppController app) {
             final done = state == -1;
             final started = state > 0;
             final mins = (state / 60000).floor();
-            final fg = i == current ? RetroColors.bg : null;
+            final fg = i == current ? RetroColors.onText : null;
             return RetroListTile(
               title: e.title,
               subtitle: done
@@ -346,7 +346,7 @@ Future<void> showEpisodeSheet(BuildContext context, AppController app) {
                 child: Text(
                   (i + 1).toString().padLeft(2, '0'),
                   style: RetroText.condensed(26,
-                      color: i == current ? RetroColors.bg : (done ? RetroColors.textFaint : RetroColors.amber)),
+                      color: i == current ? RetroColors.onText : (done ? RetroColors.textFaint : RetroColors.amber)),
                 ),
               ),
               onTap: () {

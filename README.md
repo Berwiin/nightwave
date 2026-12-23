@@ -1,98 +1,128 @@
-# Nightwave fm
+<p align="center"><img src="docs/img/uvod.webp" alt="Nightwave FM na počítači a v telefonu" width="100%"></p>
 
-Tvoje vlastní rádio z vlastních MP3 a FLAC souborů. Tmavý retro vzhled inspirovaný Poolsuite FM.
+<h3 align="center">Tvoje hudba jako rádio, které vysílá, i když neposloucháš.</h3>
 
-## Jak to funguje
+<p align="center">
+  iPhone · Android · macOS · Windows<br>
+  Čeština · <a href="README.en.md">English</a>
+</p>
 
-* **Složky** jsou skupiny rádií (třeba Itálie, Noc, Tokio). Vybírají se klepnutím na logo nahoře.
-* **Stanice** je jeden soubor ve složce, třeba hodinový mix. Název a obrázek se vezmou z tagů souboru. Když tag chybí, použije se název souboru.
-* **Živé vysílání:** všechny stanice hrají pořád dokola podle skutečného času, i když je neposloucháš. Po přepnutí naskočíš doprostřed a když se za 5 minut vrátíš, bude stanice přesně o 5 minut dál. Každá stanice má pevný posun, takže neběží všechny synchronně.
-* Přepnutí stanice je plynulý přechod: stará stanice zeslábne do šumu, chvíli se ladí (šest druhů šumu, pokaždé jiný a jinak dlouhý) a nová stanice pomalu vyplave, zatímco šum ještě dozní.
-* Po pauze se stanice znovu naladí na aktuální „živý“ čas, jako skutečné rádio.
-* Hraje na pozadí, na zamčené obrazovce je obrázek, play, pauza a přepínání stanic.
-* Play a pauza jsou jedno velké tlačítko: klepni kamkoli a přepne se. Rozsvícená půlka ukazuje, v jakém stavu rádio je.
-* Když ti při poslechu začne někdo volat, ozve se přes rádio brum jako ze starých PC reproduktorů (zkrácený náhodně na začátku, konec vždy celý). Detekce hovoru je ve vlastním pluginu `packages/call_observer`.
-* LED stupnice vpravo ovládá hlasitost celého telefonu.
-* Dokud rádio nehraje, aplikace nezastavuje hudbu v jiných aplikacích. Ostatní se ztiší až ve chvíli, kdy rádio zapneš.
-* Přepínač NORMÁL / NONSTOP vlevo dole na displeji: v režimu nonstop rádio žádná jiná aplikace nezastaví, hraje současně s ní. Pauza funguje normálně. Po telefonním hovoru se rádio samo pustí znovu.
-* Vzhled (Tmavý, Světlý, Západ slunce, Chrom, Liquid Glass; Chrom má odlesky, které se plynule hýbou při naklonění telefonu; Liquid Glass je sklo ve stylu Apple s lomem světla na okrajích, vykreslené shaderem `shaders/liquid_glass.frag`) se mění v nastavení pod ozubeným kolem. Buď **podle telefonu** (zvlášť zvolený skin pro světlý a tmavý režim iOS, přepíná se samo), nebo **natrvalo** jeden skin. Když hlasitost změníš tlačítky na boku, stupnice se pohne s ní.
+---
 
-## Audioknihy
+Nightwave FM udělá z tvých vlastních MP3, FLAC a M4A souborů rádio. Každý soubor je stanice a běží podle skutečného času. Když přeladíš, naskočíš doprostřed. Když se vrátíš za pět minut, je stanice o pět minut dál.
 
-* Přepínač vlevo nahoře vedle ozubeného kola přepíná mezi **Rádiem** (tyrkysová) a **Audioknihami** (oranžová).
-* Každá kniha je jedna složka v `Na mém iPhonu > Nightwave > Audioknihy`. Kapitoly se řadí podle názvu a čísel, takže „Kapitola 2“ je před „Kapitola 10“.
-* Aplikace si u každé knihy pamatuje kapitolu a přesné místo. Po pauze vrátí dvě vteřiny zpátky, aby ses chytil souvislosti.
-* Po dohrání kapitoly automaticky pokračuje další.
-* Ovládání: velké tlačítko play a pauza, skok 10 s zpět a 30 s dopředu, předchozí a další kapitola, posuvník a rychlost přehrávání (klepni na 1.0×).
-* Na zamčené obrazovce jsou skoky 10 a 30 s a posuvník.
+Žádný účet, žádné reklamy, žádný internet. Všechno hraje z tvého zařízení.
 
-## První spuštění na Macu
+## Co umí
 
-Potřebuješ Xcode (z App Store), Flutter a CocoaPods:
+| | |
+|---|---|
+| 📻 **Živé stanice** | Přeladění se šumem jako u starého rádia, frekvence, pět předvoleb a kontrolka ON AIR. |
+| 🎙️ **Mixovaná rádia** | Složka s písničkami, znělkami a hlasem moderátora se sama míchá v nekonečné vysílání. |
+| 📚 **Audioknihy** | U každé knihy si pamatuje kapitolu i místo. Rychlost od 0,5× do 3× posuvníkem. |
+| 🌀 **Vizualizace** | Efekty jako ze starých přehrávačů, které reagují na hudbu, prolínají se a jdou přes celou obrazovku. |
+| 🎨 **11 vzhledů a 12 ikon** | Od tmavého retra přes lesklý chrom a sklo až po kapesní konzoli. |
+| 💾 **Úspora místa** | Zmenší hudbu i knihy přímo v aplikaci a zachová názvy i obaly. |
+
+## Vizualizace
+
+<p align="center"><img src="docs/img/efekty.webp" alt="Efekty reagující na hudbu" width="460"></p>
+
+Zvuk se předem rozebere na 16 pásem, takže se efekty hýbou přesně podle toho, co hraje. K tomu je 14 klasických vizualizérů na panelu: sloupce, ručičky, osciloskop, kazeta, plameny a další.
+
+<img src="docs/img/pc_efekt.webp" alt="Vizualizace v okně na počítači" width="100%">
+
+## Na počítači
+
+Okno na šířku má vlevo složky, uprostřed stanice nebo kapitoly a dole ovládací pult. Soubory i celé složky do něj stačí přetáhnout myší. Úzké okno se samo změní v malý přehrávač.
+
+<img src="docs/img/pc_knihy.webp" alt="Audioknihy na počítači" width="100%">
+
+| Klávesa | Co udělá |
+|---|---|
+| Mezerník | přehrát nebo pauza |
+| ← → | předchozí a další stanice, u knihy skok o 10 s zpět a 30 s dopředu |
+| ↑ ↓ | hlasitost |
+| 1 až 5 | předvolby |
+| Esc | konec celé obrazovky |
+
+## V telefonu
+
+<img src="docs/img/telefon.webp" alt="Rádio, efekty, audiokniha a rychlost čtení" width="100%">
+
+Hraje na pozadí i na zamčené obrazovce. iPhone má navíc živou aktivitu s vizualizérem v Dynamic Islandu.
+
+## Vzhledy
+
+<img src="docs/img/vzhledy.webp" alt="Šest z jedenácti vzhledů" width="100%">
+
+<table><tr>
+<td><img src="docs/img/pc_chrom.webp" alt="Chrom"></td>
+<td><img src="docs/img/pc_sklo.webp" alt="Liquid Glass"></td>
+</tr></table>
+
+Vzhled se může přepínat podle světlého a tmavého režimu. Chrom a sklo se lesknou podle náklonu telefonu nebo pohybu myši.
+
+## Instalace
+
+Hotové soubory jsou v části **Releases**.
+
+| Systém | Soubor | Jak na to |
+|---|---|---|
+| Windows 10 a 11 | `Nightwave-Windows.zip` | Rozbal a spusť `Nightwave.exe`. Když se ozve SmartScreen: Další informace, Přesto spustit. |
+| macOS 11 a novější | `Nightwave.dmg` | Otevři a přetáhni do složky Aplikace. Při prvním spuštění povol v Nastavení, Soukromí a zabezpečení, Přesto otevřít. |
+| Android 7 a novější | `Nightwave.apk` | Otevři v telefonu a povol instalaci z tohoto zdroje. |
+| iPhone | `Nightwave.ipa` | Nainstaluj přes SideStore nebo AltStore. |
+
+Aplikace nejsou podepsané placeným certifikátem, proto se systém při prvním spuštění zeptá.
+
+## Kam dát hudbu
+
+```
+Nightwave/
+  Rádia/
+    Noční jízda/              složka = skupina stanic
+      Neonové pobřeží.mp3     soubor = stanice
+      Vlna FM/                složka s písničkami = mixované rádio
+        001 - Interpret - Písnička.mp3
+        DJ & Idents/          znělky a moderátor
+        cover.jpg
+  Audioknihy/
+    Tichý les/                složka = kniha
+      01 První stopa.mp3
+      cover.jpg
+```
+
+Na počítači je složka `Nightwave` v Hudbě, na iPhonu v aplikaci Soubory a na Androidu v úložišti telefonu. Název a obal stanice se berou ze značek v souboru.
+
+Umí MP3, FLAC, M4A, M4B, AAC a WAV.
+
+## Sestavení ze zdrojového kódu
+
+Potřebuješ [Flutter](https://docs.flutter.dev/get-started/install), pro iPhone a Mac také Xcode a CocoaPods.
 
 ```bash
-brew install --cask flutter
-brew install cocoapods
+./build_ipa.sh       # iPhone     build/ipa/Nightwave.ipa
+./build_apk.sh       # Android    build/out/Nightwave.apk
+./build_macos.sh     # macOS      build/out/Nightwave.dmg
+./build_windows.sh   # Windows    build/out/Nightwave-Windows.zip (v Git Bash)
 ```
 
-Pak v rozbalené složce projektu:
-
-```bash
-chmod +x setup.sh build_ipa.sh
-./setup.sh
-```
-
-Skript vygeneruje iOS projekt, nastaví hraní na pozadí, viditelnost v aplikaci Soubory, tmavý režim a ikonu.
-
-### Varianta A: přímo z Xcode (bezplatný Apple ID, platí 7 dní)
-
-```bash
-open ios/Runner.xcworkspace
-```
-
-V Xcode vyber Runner > Signing & Capabilities > Team (tvůj Apple ID), připoj iPhone kabelem a dej Run. Pro hraní bez Macu přepni schéma na Release (Product > Scheme > Edit Scheme > Run > Build Configuration).
-
-### Varianta B: IPA pro SideStore
-
-```bash
-./build_ipa.sh
-```
-
-Vznikne `build/ipa/Nightwave.ipa`. Pošli si ji do iPhonu a otevři v SideStore, ten ji podepíše a bude ji obnovovat jako ostatní aplikace.
-
-## Přidávání rádií
-
-* V aplikaci: ozubené kolo > Nová složka > otevři složku > Přidat rádia. Otevře se výběr z aplikace Soubory a iCloudu.
-* Ve velkém: aplikace Soubory > Na mém iPhonu > Nightwave. Jsou tam dvě hlavní složky: **Rádia** (každá podsložka je jedna skupina, každý soubor jedna stanice) a **Audioknihy** (každá podsložka je jedna kniha). Z Macu jde kopírovat i přes Finder (iPhone v postranním panelu > Soubory > Nightwave).
-* Název stanice je tag **Title**, obrázek je vložený **cover**. Na Macu je jde nastavit třeba v aplikaci Mp3tag nebo Kid3.
-
-Podporované formáty: MP3, FLAC, M4A, M4B, AAC, WAV.
-
-## Struktura projektu
+<details>
+<summary>Jak je projekt poskládaný</summary>
 
 ```
-lib/
-  main.dart                 start aplikace, audio služba
-  core/
-    models.dart             Station a RadioFolder
-    live_clock.dart         výpočet „živé“ pozice stanice
-    library.dart            skenování složek, tagy, obrázky, import
-    audio_handler.dart      přehrávač, šum ladění, zamčená obrazovka
-    app_controller.dart     stav aplikace, paměť poslední stanice
-  ui/
-    theme.dart              barvy, fonty, název aplikace (kAppName)
-    home_screen.dart        hlavní obrazovka
-    sheets.dart             rozbalovací výběr složek a stanic
-    library_screen.dart     správa složek a rádií
-    widgets/                obrazovka, tlačítka, spektrum, hlasitost
-assets/
-  fonts/                    pixelové a retro fonty (licence OFL)
-  audio/static.wav          šum ladění
-  icon/icon_1024.png        ikona
+lib/core/                  knihovna, živé vysílání, přehrávač, míchání, zmenšení, překlady
+lib/ui/                    obrazovky, okno na počítači, vzhledy, vizualizace
+packages/audio_analyzer/   nativní rozbor a převod zvuku (Swift, Java, C++)
+packages/call_observer/    detekce hovoru na iPhonu
+platform/                  ikony, manifest a nastavení jednotlivých systémů
+integration_test/          test celé aplikace a focení snímků pro tuhle stránku
 ```
 
-Název aplikace se mění v `lib/ui/theme.dart` (konstanty `kAppName` a `kAppScript`) a v `setup.sh` (`CFBundleDisplayName`).
+Složky `android`, `macos` a `windows` se vyrábějí při sestavení, v repozitáři nejsou.
+</details>
 
-## Android později
+## Poděkování
 
-Kód je stejný. Až na to dojde, je potřeba upravit `MainActivity` na `AudioServiceActivity` a doplnit službu do `AndroidManifest.xml` podle návodu balíčku audio_service.
+Písma jsou pod licencí SIL Open Font License, texty licencí jsou v `assets/fonts`. Vzhled je pocta retro rádiím a přehrávačům z devadesátých let. Obaly a názvy na snímcích jsou vymyšlené pro ukázku.
