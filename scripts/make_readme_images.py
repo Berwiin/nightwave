@@ -39,7 +39,7 @@ WINDOW = lambda im: (lambda b: (put(b, im, (60, 50), 16, bar=40), b)[1])(back(im
 # Uvodni animace: okno na pocitaci, pred nim telefon, oboje hraje.
 def film(name): return [Image.open(f).convert('RGB') for f in sorted(glob.glob(f'{SRC}/film_{name}_*.webp'))]
 def anim(frames, out, ms, q): frames[0].save(f'{OUT}/{out}.webp', save_all=True, append_images=frames[1:], duration=ms, loop=0, quality=q, method=5, minimize_size=True)
-def loop(fr, k=6):
+def loop(fr, k=3):
     # Konec se prolne do zacatku, at animace neskace.
     n = len(fr) - k
     return [Image.blend(fr[n + i], fr[i], (i + 1) / (k + 1)) for i in range(k)] + fr[k:n]
@@ -60,7 +60,7 @@ for i in range(min(len(pc), len(tel))):
 anim(out, 'uvod', 66, 74)
 
 # Prehled vizualizeru: vsechny najednou.
-vis = [loop(film(f'vis{m}'), 4) for m in (0, 6, 7, 10, 3, 13, 4, 11, 9)]
+vis = [loop(film(f'vis{m}'), 2) for m in (0, 6, 7, 10, 3, 13, 4, 11, 9)]
 w, h = vis[0][0].size; g = 22; bg = back(3 * w + 4 * g, 3 * h + 4 * g); m = mask((w, h), 12); out = []
 for i in range(min(map(len, vis))):
     f = bg.copy()
