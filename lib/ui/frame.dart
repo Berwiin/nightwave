@@ -52,7 +52,7 @@ class AppFrame extends StatelessWidget {
         } else {
           s = min(w / 430, h / 915).clamp(0.4, 2.0);
         }
-        final cw = wide || land ? w / s : min(w / s, 600.0);
+        final cw = wide || land ? w / s : min(w / s, forcePhone ? 430.0 : 600.0);
         final ch = h / s;
         EdgeInsets div(EdgeInsets e) => EdgeInsets.fromLTRB(0, e.top / s, 0, e.bottom / s);
         return Listener(

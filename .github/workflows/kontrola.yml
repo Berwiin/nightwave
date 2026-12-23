@@ -77,6 +77,9 @@ jobs:
           grep jvmargs android/gradle.properties
           flutter build apk --debug --target integration_test/app_test.dart --target-platform android-x64 --dart-define=SHOTS=/sdcard/Pictures/nw
           android/gradlew -p android --stop
+          # Zbyle demony Gradle a Kotlinu drzi pamet, kterou potrebuje emulator.
+          pkill -u "$USER" java || true
+          sudo fallocate -l 8G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 >/dev/null && sudo swapon /mnt/swap2 || true
           rm -rf build/app/intermediates/merged_native_libs; df -h / | tail -1; free -m
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -84,7 +87,7 @@ jobs:
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048
           disable-animations: false
           script: bash scripts/test_android.sh
       - name: Nahledy
@@ -139,6 +142,30 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: snimky-windows, path: build/snimky, retention-days: 3 }
+
+  # Snimky do README (jen kdyz je ve zprave commitu [jen: ukazky]).
+  ukazky:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' ukazky ')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: bash scripts/prepare.sh windows
+      - run: |
+          python -m pip install -q numpy pillow imageio-ffmpeg
+          python scripts/demo_library.py "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')"
+          perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
+      - uses: LABSN/sound-ci-helpers@v1
+      - run: Set-DisplayResolution -Width 1600 -Height 1000 -Force
+        shell: powershell
+        continue-on-error: true
+      - run: flutter test integration_test/ukazky_test.dart -d windows --dart-define=SHOTS="$(cygpath -m "$PWD")/build/ukazky"
+      - if: always()
+        run: python scripts/ci_nahledy.py build/ukazky --cele
 
   macos:
     needs: [plan, testy]

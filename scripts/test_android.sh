@@ -4,6 +4,9 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 S=build/snimky; mkdir -p $S
+# Kdyz emulator spadne, adb by jinak cekal donekonecna.
+ADB=$(which adb)
+adb() { command timeout 60 "$ADB" "$@"; }
 adb shell wm size 720x1600; adb shell wm density 280
 adb shell settings put global window_animation_scale 0
 adb install -r build/app/outputs/flutter-apk/app-debug.apk
@@ -17,7 +20,8 @@ for i in $(seq 1 150); do
   if grep -q "VSE V PORADKU" $S/test.txt; then R=0; break; fi
   if grep -qE "Some tests failed|EXCEPTION CAUGHT BY FLUTTER TEST" $S/test.txt; then sleep 3; break; fi
   if ! adb shell pidof cz.wave.nightwave >/dev/null; then echo "Aplikace uz nebezi"; break; fi
-  [ $((i % 6)) = 0 ] && tail -1 $S/test.txt
+  [ $((i % 6)) = 0 ] && { tail -1 $S/test.txt; adb pull /sdcard/Pictures/nw $S/ >/dev/null 2>&1; }
+  adb get-state >/dev/null 2>&1 || { echo 'Emulator spadl'; tail -5 $S/test.txt; free -m; break; }
 done
 adb logcat -d -s flutter:V | cut -c1-300 | tail -150
 adb logcat -d > $S/logcat.txt

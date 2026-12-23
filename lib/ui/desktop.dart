@@ -192,6 +192,7 @@ class DeskSidebar extends StatelessWidget {
         Surface(
           height: 50,
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(child: _tab(tr('Rádia'), Icons.radio_rounded, !books, RetroColors.teal)),
               Container(width: 2, color: RetroColors.borderDim),
@@ -384,10 +385,8 @@ class DeskList extends StatelessWidget {
 
   Widget _station(BuildContext context, int i, bool on) {
     final s = app.stations[i];
-    void play() {
-      app.selectStation(i);
-      if (!app.isOn) app.togglePlay();
-    }
+    // Stanici, ktera uz hraje, znovu neladit.
+    void play() => on && app.isOn ? null : app.selectStation(i);
 
     return DeskRow(
       key: ValueKey(s.path),
