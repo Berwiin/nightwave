@@ -334,7 +334,10 @@ void main() {
 
     // Vsechny vzhledy.
     await Skin.setFollowSystem(false);
-    for (final skin in RetroPalette.all) {
+    // Leskle vzhledy na Androidu az na konci, softwarova grafika emulatoru
+    // je nemusi ustat.
+    bool shiny(RetroPalette x) => Plat.android && const ['chrome', 'glass'].contains(x.id);
+    for (final skin in RetroPalette.all.where((x) => !shiny(x))) {
       log('vzhled ${skin.id}');
       await Skin.setFixed(skin);
       await run(900);
@@ -387,5 +390,12 @@ void main() {
     await app.audio.pause();
     await L.set('system');
     log('VSE V PORADKU');
+    for (final skin in RetroPalette.all.where(shiny)) {
+      log('leskly vzhled ${skin.id}');
+      await Skin.setFixed(skin);
+      await run(1500);
+      await shot('11_${skin.id}');
+    }
+    log('LESKLE V PORADKU');
   }, timeout: const Timeout(Duration(minutes: 12)));
 }
