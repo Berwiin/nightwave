@@ -617,7 +617,8 @@ class _LiveTag extends StatelessWidget {
     return _InfoBox(
       // Pevna sirka: LIVE i OFF AIR stoji porad na stejnem miste. U kapitoly
       // podle poctu znaku, aby se vesla i treba 61/63.
-      width: label != null ? label!.length * 9.7 + 36 : 96,
+      // (cinske znaky jsou skoro dvakrat sirsi).
+      width: label != null ? label!.runes.fold<double>(36, (w, r) => w + (r > 0x2e80 ? 17.5 : 9.7)) : 96,
       borderColor: onAir ? RetroColors.red : RetroColors.screenFaint,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

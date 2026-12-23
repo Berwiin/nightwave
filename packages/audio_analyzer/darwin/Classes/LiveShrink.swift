@@ -15,7 +15,7 @@ enum LiveShrink {
       current: (a["current"] as? String) ?? "",
       saved: (a["saved"] as? String) ?? "",
       finished: (a["finished"] as? Bool) ?? false,
-      lang: a["lang"] as? String
+      t: a["t"] as? [String: String]
     )
   }
 

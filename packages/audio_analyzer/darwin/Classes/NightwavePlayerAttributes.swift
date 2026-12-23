@@ -19,10 +19,10 @@ public struct NightwavePlayerAttributes: ActivityAttributes {
     public var progress: Double
     /// Sloupce vizualizeru 0 az 100 (prazdne = rozbor jeste neni).
     public var bars: [Int]
-    /// Jazyk aplikace, cs nebo en.
-    public var lang: String?
+    /// Hotove texty v jazyku aplikace.
+    public var t: [String: String]?
 
-    public init(title: String, subtitle: String, tag: String, playing: Bool, book: Bool, progress: Double, bars: [Int], lang: String? = nil) {
+    public init(title: String, subtitle: String, tag: String, playing: Bool, book: Bool, progress: Double, bars: [Int], t: [String: String]? = nil) {
       self.title = title
       self.subtitle = subtitle
       self.tag = tag
@@ -30,7 +30,7 @@ public struct NightwavePlayerAttributes: ActivityAttributes {
       self.book = book
       self.progress = progress
       self.bars = bars
-      self.lang = lang
+      self.t = t
     }
   }
 

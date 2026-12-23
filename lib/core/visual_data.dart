@@ -62,7 +62,8 @@ class VisualAnalyzer {
   static final instance = VisualAnalyzer._();
 
   static const fps = 25;
-  static const folderName = 'Vizualizace';
+  /// Nazev slozky, podle jazyka ho nastavi LibraryService.
+  static String folderName = 'Vizualizace';
 
   /// Zmeni se, kdyz je hotovy dalsi rozbor (pro prekresleni a postup).
   final ValueNotifier<int> changed = ValueNotifier(0);
@@ -101,7 +102,7 @@ class VisualAnalyzer {
       return null;
     }
     var rel = s.relPath;
-    for (final prefix in const ['Rádia/', 'Rádia/']) {
+    for (final prefix in const ['Rádia/', 'Rádia/', 'Radio/']) {
       if (rel.startsWith(prefix)) rel = rel.substring(prefix.length);
     }
     return File(p.joinAll([dir.path, ...rel.split('/')]) + '.${size.toRadixString(16)}.nwv');

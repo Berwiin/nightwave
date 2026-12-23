@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Karta s QR kodem na Ko-fi pro README (stejny design jako u M-powerplay-FX),
-text jako krivky.  python3 scripts/make_kofi.py   potrebuje: fonttools segno"""
+"""Karta s QR kodem na Ko-fi pro README (stejny design jako u M-powerplay-FX)
+a tlacitka ke stazeni, text jako krivky.
+python3 scripts/make_svg.py   potrebuje: fonttools segno"""
 import os
 import segno
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -29,4 +30,21 @@ for lang, head, line, button in (
          f'<path d="M546 113l8 8-8 8" fill="none" stroke="{INK}" stroke-width="3"/>',
          f'<rect x="{X - 12}" y="{Y - 12}" width="{N * P + 24:g}" height="{N * P + 24:g}" rx="8" fill="#fff"/>',
          '<path fill="#000" shape-rendering="crispEdges" d="' + ''.join('M%.1f %.1fh%.1fv%.1fh-%.1fz' % (X + i * P, Y + j * P, P, P, P) for j in range(N) for i in range(N) if q[j][i]) + '"/>', '</svg>']
-    open(f'docs/img/kofi{lang}.svg', 'w').write('\n'.join(o))
+    d = 'docs/img/' + ('cs' if lang else 'en'); os.makedirs(d, exist_ok=True); open(f'{d}/kofi.svg', 'w').write('\n'.join(o))
+
+# Ctyri tlacitka ke stazeni: obrys zarizeni, maly radek a nazev systemu.
+line = lambda *p: ''.join(f'<path d="{d}"/>' for d in p)
+box = lambda x, y, w, h, r: f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}"/>'
+ICON = {
+    'ios': box(12, 2, 24, 44, 6) + line('M21 8h6', 'M20 40h8'),
+    'macos': box(7, 8, 34, 24, 3) + line('M1 38h46l-3 4H4z'),
+    'android': box(12, 2, 24, 44, 4) + line('M24 8v.2', 'M12 37h24', 'M24 41.5v.2'),
+    'windows': box(3, 5, 42, 29, 3) + line('M24 34v8', 'M14 43h20', 'M24 5v29', 'M3 19.5h42'),
+}
+for lang, small in (('en', 'Download for'), ('cs', 'Stáhnout pro')):
+    for key, name in (('ios', 'iOS'), ('macos', 'macOS'), ('android', 'Android'), ('windows', 'Windows')):
+        open(f'docs/img/{lang}/stahnout_{key}.svg', 'w').write('\n'.join([
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 76" width="220" height="76" role="img" aria-label="{small} {name}">',
+            f'<rect width="220" height="76" rx="14" fill="{AMBER}"/>',
+            f'<g transform="translate(18 14)" fill="none" stroke="{INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">{ICON[key]}</g>',
+            text(small, 82, 29, 14, INK), text(name, 82, 57, 27, INK, 'Bold'), '</svg>']))

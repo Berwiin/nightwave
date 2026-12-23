@@ -96,11 +96,11 @@ struct PlayerLockView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text(state.book ? liveText(state.lang, "NIGHTWAVE · AUDIOKNIHA", "NIGHTWAVE · AUDIOBOOK") : "NIGHTWAVE FM")
+        Text(state.book ? liveText(state.t, "book", "NIGHTWAVE · AUDIOKNIHA") : "NIGHTWAVE FM")
           .font(.system(size: 11, weight: .bold, design: .monospaced))
           .foregroundColor(color)
         Spacer()
-        Text(state.playing ? state.tag : liveText(state.lang, "POZASTAVENO", "PAUSED"))
+        Text(state.playing ? state.tag : liveText(state.t, "paused", "POZASTAVENO"))
           .font(.system(size: 11, weight: .bold, design: .monospaced))
           .foregroundColor(Color.white.opacity(0.6))
       }

@@ -1,4 +1,4 @@
-/// Anglicke texty podle ceskych.
+/// Anglicky podle ceskych textu.
 const enTexts = <String, String>{
   'Název video vizualizace':
       'Video visualization name',
@@ -202,16 +202,16 @@ const enTexts = <String, String>{
       'Add chapters',
   'Přidat rádia (MP3, FLAC)':
       'Add stations (MP3, FLAC)',
-  'Tip: audioknihy jsou v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > Audioknihy.':
-      'Tip: audiobooks are in the Files app under On My iPhone > NIGHTWAVE > Audioknihy.',
-  'Tip: rádia jsou vidět i v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > Rádia.':
-      'Tip: stations are also in the Files app under On My iPhone > NIGHTWAVE > Rádia.',
+  'Tip: audioknihy jsou v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > {0}.':
+      'Tip: audiobooks are in the Files app under On My iPhone > NIGHTWAVE > {0}.',
+  'Tip: rádia jsou vidět i v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > {0}.':
+      'Tip: stations are also in the Files app under On My iPhone > NIGHTWAVE > {0}.',
   'Tip: všechno je ve složce {0}.':
       'Tip: everything is in the folder {0}.',
-  'Každá podsložka v Audioknihách je jedna kniha, kapitoly se řadí podle názvu a čísel (2 je před 10). Aplikace si u každé knihy pamatuje kapitolu a místo, kde jsi skončil.':
-      'Each subfolder of Audioknihy is one book, chapters are sorted by name and number (2 comes before 10). The app remembers the chapter and position in every book.',
-  'Složky a soubory můžeš do Rádií kopírovat ve velkém. Název a obrázek rádia se berou z tagů souboru.':
-      'You can copy folders and files into Rádia in bulk. The station name and picture come from the file tags.',
+  'Každá podsložka v {0} je jedna kniha, kapitoly se řadí podle názvu a čísel (2 je před 10). Aplikace si u každé knihy pamatuje kapitolu a místo, kde jsi skončil.':
+      'Each subfolder of {0} is one book, chapters are sorted by name and number (2 comes before 10). The app remembers the chapter and position in every book.',
+  'Složky a soubory můžeš do {0} kopírovat ve velkém. Název a obrázek rádia se berou z tagů souboru.':
+      'You can copy folders and files into {0} in bulk. The station name and picture come from the file tags.',
   'Otevřít složku Nightwave':
       'Open the Nightwave folder',
   'ÚSPORA MÍSTA':
@@ -280,8 +280,8 @@ const enTexts = <String, String>{
       'Analyzing in the background: {0} of {1} done…',
   'Rozebráno {0} z {1}. Zbytek se nepovedl.':
       'Analyzed {0} of {1}. The rest failed.',
-  'Každé rádio se rozebere jen jednou, výsledek zůstane ve složce Vizualizace. Když rádio smažeš nebo nahradíš, jeho rozbor se smaže sám.':
-      'Each station is analyzed only once, the result stays in the Vizualizace folder. When you delete or replace a station, its analysis is removed too.',
+  'Každé rádio se rozebere jen jednou, výsledek zůstane ve složce {0}. Když rádio smažeš nebo nahradíš, jeho rozbor se smaže sám.':
+      'Each station is analyzed only once, the result stays in the {0} folder. When you delete or replace a station, its analysis is removed too.',
   'Rozebrat chybějící':
       'Analyze missing',
   'Podle telefonu':
@@ -564,22 +564,70 @@ const enTexts = <String, String>{
       'Laser',
   'Čekám na rozbor zvuku…':
       'Waiting for sound analysis…',
-  'Vybrat audioknihu': 'Choose an audiobook',
-  'Vybrat složku s rádii': 'Choose a station folder',
-  'RYCHLOST ČTENÍ': 'READING SPEED',
-  'pomalu': 'slow',
-  'Rádia': 'Radio',
-  'Knihy': 'Books',
-  'SLOŽKY': 'FOLDERS',
-  'Nastavení': 'Settings',
-  'NASTAVENÍ': 'SETTINGS',
-  'Přidat soubory…': 'Add files…',
-  'Otevřít složku': 'Open folder',
-  'Ukázat ve složce': 'Show in folder',
-  'Přehrát': 'Play',
-  'Přetáhni sem soubory nebo celou složku s hudbou.': 'Drop files or a whole music folder here.',
-  'Pusť a přidám do audioknih': 'Drop to add to audiobooks',
-  'Pusť a přidám do rádií': 'Drop to add to radio',
-  'rychle': 'fast',
-  'Normální rychlost': 'Normal speed',
+  'Vybrat audioknihu':
+      'Choose an audiobook',
+  'Vybrat složku s rádii':
+      'Choose a station folder',
+  'RYCHLOST ČTENÍ':
+      'READING SPEED',
+  'pomalu':
+      'slow',
+  'Rádia':
+      'Radio',
+  'Knihy':
+      'Books',
+  'SLOŽKY':
+      'FOLDERS',
+  'Nastavení':
+      'Settings',
+  'NASTAVENÍ':
+      'SETTINGS',
+  'Přidat soubory…':
+      'Add files…',
+  'Otevřít složku':
+      'Open folder',
+  'Ukázat ve složce':
+      'Show in folder',
+  'Přehrát':
+      'Play',
+  'Přetáhni sem soubory nebo celou složku s hudbou.':
+      'Drop files or a whole music folder here.',
+  'Pusť a přidám do audioknih':
+      'Drop to add to audiobooks',
+  'Pusť a přidám do rádií':
+      'Drop to add to radio',
+  'rychle':
+      'fast',
+  'Normální rychlost':
+      'Normal speed',
+  'Šum při ladění':
+      'Tuning noise',
+  'ŠUM PŘI LADĚNÍ':
+      'TUNING NOISE',
+  'Šum při přepínání stanic':
+      'Noise when switching stations',
+  'Hlasitost šumu':
+      'Noise volume',
+  'Krátké zašumění jako u starého rádia. Když ho vypneš, stanice se přepnou rychle a potichu.':
+      'A short hiss like on an old radio. When it is off, stations switch quickly and silently.',
+  'Vypnutý':
+      'Off',
+  'HOTOVO':
+      'DONE',
+  'ušetřeno {0}':
+      'saved {0}',
+  'Audioknihy zmenšeny':
+      'Audiobooks shrunk',
+  'Rádia zmenšena':
+      'Stations shrunk',
+  'Zmenšuji audioknihy':
+      'Shrinking audiobooks',
+  'Zmenšuji rádia':
+      'Shrinking stations',
+  'NIGHTWAVE · ÚSPORA MÍSTA':
+      'NIGHTWAVE · SAVE SPACE',
+  'NIGHTWAVE · AUDIOKNIHA':
+      'NIGHTWAVE · AUDIOBOOK',
+  'POZASTAVENO':
+      'PAUSED',
 };

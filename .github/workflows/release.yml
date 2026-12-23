@@ -1,25 +1,41 @@
 name: Release
-# Sestavi vsechny verze a prida je k vydani. Spousti se rucne: Actions, Release,
-# Run workflow. Znacku i vydani zalozi samo, opakovane spusteni soubory prepise.
+# Vydani nove verze. Staci zvysit version v pubspec.yaml, upravit docs/release.md
+# a poslat to do main: sestavi se vsechny verze, vydani se zverejni az kdyz je
+# hotove a apps.json (zdroj pro SideStore a AltStore) dostane novou verzi.
+# Rucne: Actions, Release, Run workflow (soubory stejne verze se prepisou).
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      tag: { description: 'Znacka vydani', required: true, default: 'v1.0.0' }
 permissions:
   contents: write
+concurrency: { group: release, cancel-in-progress: false }
 env:
-  TAG: ${{ inputs.tag }}
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 jobs:
   zalozit:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      jet: ${{ steps.v.outputs.jet }}
     steps:
       - uses: actions/checkout@v4
-      - run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "Nightwave FM $TAG" --notes-file docs/release.md
+      - id: v
+        run: |
+          TAG="v$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          DRAFT=$(gh release view "$TAG" --json isDraft --jq .isDraft 2>/dev/null || echo zadne)
+          echo "$TAG: $DRAFT"
+          # Verze uz je venku a nikdo nespustil vydani rucne: neni co delat.
+          if [ "$DRAFT" = false ] && [ "$GITHUB_EVENT_NAME" = push ]; then exit 0; fi
+          [ "$DRAFT" != zadne ] || gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Nightwave FM ${TAG#v}" --notes-file docs/release.md
+          echo jet=1 >> "$GITHUB_OUTPUT"
 
   iphone:
     needs: zalozit
+    if: needs.zalozit.outputs.jet
+    env: { TAG: '${{ needs.zalozit.outputs.tag }}' }
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -32,6 +48,8 @@ jobs:
 
   mac:
     needs: zalozit
+    if: needs.zalozit.outputs.jet
+    env: { TAG: '${{ needs.zalozit.outputs.tag }}' }
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -44,6 +62,8 @@ jobs:
 
   windows:
     needs: zalozit
+    if: needs.zalozit.outputs.jet
+    env: { TAG: '${{ needs.zalozit.outputs.tag }}' }
     runs-on: windows-latest
     timeout-minutes: 45
     defaults: { run: { shell: bash } }
@@ -56,9 +76,11 @@ jobs:
 
   android:
     needs: zalozit
+    if: needs.zalozit.outputs.jet
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
+      TAG: ${{ needs.zalozit.outputs.tag }}
       KLIC: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       NW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
     steps:
@@ -85,3 +107,20 @@ jobs:
           NW_KEYSTORE="$RUNNER_TEMP/nightwave.jks" ./build_apk.sh
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs build/out/Nightwave.apk | grep "CN=Nightwave"
           gh release upload "$TAG" build/out/Nightwave.apk --clobber
+
+  # Vsechno je sestavene: zverejnit a pridat verzi do zdroje pro iPhone.
+  zverejnit:
+    needs: [zalozit, iphone, mac, windows, android]
+    runs-on: ubuntu-latest
+    env: { TAG: '${{ needs.zalozit.outputs.tag }}' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - run: gh release download "$TAG" --pattern Nightwave.ipa --dir "$RUNNER_TEMP"
+      - run: python3 scripts/make_source.py "$RUNNER_TEMP/Nightwave.ipa" docs/release.md
+      - run: gh release edit "$TAG" --draft=false --latest --notes-file docs/release.md
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps.json
+          git diff --cached --quiet || { git commit -m "apps.json: Nightwave FM ${TAG#v}"; git pull --rebase origin main; git push origin HEAD:main; }

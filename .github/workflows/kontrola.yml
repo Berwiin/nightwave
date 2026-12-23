@@ -163,7 +163,7 @@ jobs:
         if: always()
         with: { name: snimky-windows, path: build/snimky, retention-days: 3 }
 
-  # Snimky do README (jen kdyz je ve zprave commitu [jen: ukazky]).
+  # Snimky do README: ve zprave commitu [jen: ukazky] anglicky, [jen: ukazky cesky] cesky.
   ukazky:
     needs: [plan, testy]
     if: contains(needs.plan.outputs.co, ' ukazky ')
@@ -183,7 +183,7 @@ jobs:
       - run: Set-DisplayResolution -Width 1600 -Height 1000 -Force
         shell: powershell
         continue-on-error: true
-      - run: flutter test integration_test/ukazky_test.dart -d windows --dart-define=SHOTS="$(cygpath -m "$PWD")/build/ukazky"
+      - run: flutter test integration_test/ukazky_test.dart -d windows --dart-define=SHOTS="$(cygpath -m "$PWD")/build/ukazky" --dart-define=JAZYK=${{ contains(needs.plan.outputs.co, ' cesky ') && 'cs' || 'en' }}
       - if: always()
         run: python scripts/ci_nahledy.py build/ukazky --cele
 

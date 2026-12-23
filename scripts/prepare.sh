@@ -76,7 +76,7 @@ macos)
   setp CFBundleDisplayName string Nightwave
   setp LSApplicationCategoryType string public.app-category.music
   setp CFBundleLocalizations array ""
-  /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations:0 string cs" -c "Add :CFBundleLocalizations:1 string en" $PL
+  /usr/libexec/PlistBuddy -c "Add :CFBundleLocalizations:0 string cs" -c "Add :CFBundleLocalizations:1 string en" -c "Add :CFBundleLocalizations:2 string de" -c "Add :CFBundleLocalizations:3 string es" -c "Add :CFBundleLocalizations:4 string fr" -c "Add :CFBundleLocalizations:5 string it" -c "Add :CFBundleLocalizations:6 string pl" -c "Add :CFBundleLocalizations:7 string sk" -c "Add :CFBundleLocalizations:8 string zh-Hans" $PL
   perl -pi -e 's/MACOSX_DEPLOYMENT_TARGET = 1\d\.\d+;/MACOSX_DEPLOYMENT_TARGET = 11.0;/g' macos/Runner.xcodeproj/project.pbxproj
   rm -rf macos/Runner/Assets.xcassets/AppIcon.appiconset
   cp -R platform/macos/AppIcon.appiconset macos/Runner/Assets.xcassets/

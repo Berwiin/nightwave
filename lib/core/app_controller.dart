@@ -380,6 +380,22 @@ class AppController extends ChangeNotifier {
   static const speedStep = 0.05;
   double bookSpeed = 1.0;
 
+  /// Sum pri prepinani stanic: zapnuty a jak hlasity (0 az 1).
+  bool get noiseOn => audio.noiseOn;
+  double get noiseVolume => audio.noiseVolume;
+
+  void setNoiseOn(bool v) {
+    audio.noiseOn = v;
+    _prefs.setBool('noiseOn', v);
+    notifyListeners();
+  }
+
+  void setNoiseVolume(double v) {
+    audio.noiseVolume = v.clamp(0.0, 1.0);
+    _prefs.setDouble('noiseVolume', audio.noiseVolume);
+    notifyListeners();
+  }
+
   RadioFolder? get book => books.isEmpty ? null : books[bookIndex];
   List<Station> get episodes => book?.stations ?? const [];
   int get episodeIndex => audio.episodeIndex.value;
@@ -420,6 +436,8 @@ class AppController extends ChangeNotifier {
     _prefs = await SharedPreferences.getInstance();
     mode = _prefs.getString('mode') == 'books' ? AppMode.books : AppMode.radio;
     bookSpeed = _prefs.getDouble('bookSpeed') ?? 1.0;
+    audio.noiseOn = _prefs.getBool('noiseOn') ?? true;
+    audio.noiseVolume = _prefs.getDouble('noiseVolume') ?? RadioAudioHandler.defaultNoise;
     nonStop = _prefs.getBool('nonStop') ?? false;
     visMode = _prefs.getInt('visMode') ?? 0;
     visColors = _prefs.getInt('visColors') ?? 0;
@@ -695,8 +713,8 @@ class AppController extends ChangeNotifier {
   /// Po presunu radii do slozky Radia doplni predponu k ulozenym cestam
   /// (predvolby a posledni stanice v kazde skupine).
   Future<void> _migrateSavedPaths() async {
-    const radio = LibraryService.radioFolderName;
-    const books = LibraryService.booksFolderName;
+    final radio = LibraryService.radioFolderName;
+    final books = LibraryService.booksFolderName;
     for (final key in _prefs.getKeys().toList()) {
       if (!key.startsWith('preset:') && !key.startsWith('station:')) continue;
       final v = _prefs.getString(key);
@@ -881,7 +899,7 @@ class AppController extends ChangeNotifier {
       if (progress > 1) progress = 1;
       return {
         'title': e.title,
-        'lang': L.en.value ? 'en' : 'cs',
+        't': {'book': tr('NIGHTWAVE · AUDIOKNIHA'), 'paused': tr('POZASTAVENO')},
         'subtitle': book?.name ?? '',
         'tag': tr('KAPITOLA {0}/{1}', [episodeIndex + 1, episodes.length]),
         'playing': isOn,
@@ -895,7 +913,7 @@ class AppController extends ChangeNotifier {
     if (s == null) return null;
     return {
       'title': s.title,
-      'lang': L.en.value ? 'en' : 'cs',
+      't': {'book': tr('NIGHTWAVE · AUDIOKNIHA'), 'paused': tr('POZASTAVENO')},
       'subtitle': mixNowPlaying ?? folder?.name ?? '',
       'tag': isTuning ? tr('LADÍM…') : 'FM ${s.frequency}',
       'playing': isOn,

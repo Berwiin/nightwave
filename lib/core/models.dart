@@ -29,7 +29,10 @@ class Station {
   /// stanice dal stejnou frekvenci a stejne misto v "zivem vysilani".
   final String? seedKey;
 
-  static String _seedSource(String rel) => rel.startsWith('R\u00e1dia/') ? rel.substring(6) : rel;
+  /// Nazev hlavni slozky (Rádia nebo Radio) do zakladu nepatri, stanice pak
+  /// hraje na vsech zarizenich stejne.
+  static String _seedSource(String rel) =>
+      rel.startsWith('R\u00e1dia/') || rel.startsWith('Radio/') ? rel.substring(6) : rel;
 
   /// Absolutni cesta k souboru v telefonu.
   final String path;

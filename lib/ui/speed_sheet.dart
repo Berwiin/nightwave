@@ -9,7 +9,7 @@ import 'widgets/retro_button.dart';
 String speedLabel(double v) {
   var s = v.toStringAsFixed(2);
   if (s.endsWith('0')) s = s.substring(0, s.length - 1);
-  return '${L.en.value ? s : s.replaceAll('.', ',')}×';
+  return '${L.decimal(s)}×';
 }
 
 /// Vyjizdejici nabidka s posuvnikem rychlosti. Zmena je hned slyset.

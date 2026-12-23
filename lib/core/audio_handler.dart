@@ -35,8 +35,13 @@ class RadioAudioHandler extends BaseAudioHandler {
   /// Pocet souboru assets/audio/static_N.wav.
   static const _noiseVariants = 6;
 
+  /// Nastaveni uzivatele: sum pri ladeni a jeho hlasitost (0 az 1).
+  static const defaultNoise = 0.6;
+  bool noiseOn = true;
+  double noiseVolume = defaultNoise;
+
   /// Hlasitost sumu vuci stanici (stanice hraje na 1.0).
-  static const _noiseLevel = 0.3;
+  double get _noiseLevel => noiseOn ? 0.5 * noiseVolume : 0;
 
   final AudioPlayer _player = AudioPlayer();
   final AudioPlayer _noise = AudioPlayer();
@@ -105,7 +110,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   double get musicLevel => _player.playing ? _volOf(_player).clamp(0.0, 1.0) : 0.0;
 
   /// Jak silny je sum ladeni (0..1).
-  double get noiseLevel => _noise.playing ? (_volOf(_noise) / _noiseLevel).clamp(0.0, 1.0) : 0.0;
+  double get noiseLevel => _noise.playing && _noiseLevel > 0 ? (_volOf(_noise) / _noiseLevel).clamp(0.0, 1.0) : 0.0;
   Duration get position => _player.position;
   Duration? get duration => _player.duration;
   double get bookSpeed => _bookSpeed;
@@ -720,6 +725,7 @@ class RadioAudioHandler extends BaseAudioHandler {
 
   /// Vybere nahodny druh sumu (pokazde jiny nez minule) a nahodne misto v nem.
   Future<void> _startNoise() async {
+    if (_noiseLevel <= 0) return;
     try {
       // Kdyz sum jeste dozniva z minuleho ladeni, plynule pokracuje.
       if (_noise.playing) return;
@@ -733,6 +739,17 @@ class RadioAudioHandler extends BaseAudioHandler {
     } catch (e) {
       debugPrint('Sum nelze spustit: $e');
     }
+  }
+
+  /// Kratka ukazka sumu po zmene jeho hlasitosti v nastaveni (kdyz hraje radio).
+  Future<void> previewNoise() async {
+    if (_busy || mode != PlayMode.radio || !_player.playing || _noiseLevel <= 0) return;
+    final token = _token;
+    await _startNoise();
+    await _ramp(_noise, _volOf(_noise), _noiseLevel, const Duration(milliseconds: 150), token, Curves.easeOut);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    await _ramp(_noise, _volOf(_noise), 0, const Duration(milliseconds: 350), token, Curves.easeIn);
+    if (token == _token) await _noise.pause();
   }
 
   /// Sum do daneho okamziku jen tak nestoji: mirne se vlni, jako kdyz
@@ -975,6 +992,16 @@ class RadioAudioHandler extends BaseAudioHandler {
   /// Nahodny prubeh ladeni. Prepnuti stanice: vetsinou kratke, obcas delsi
   /// hledani a vyjimecne dlouhe. Zapnuti z pauzy je spis kratke.
   TuneProfile _makeProfile({required bool switching}) {
+    // Bez sumu neni na co cekat, stanice se jen rychle prolnou.
+    if (_noiseLevel <= 0) {
+      return TuneProfile(
+        hold: const Duration(milliseconds: 120),
+        noiseOut: const Duration(milliseconds: 250),
+        stationIn: const Duration(milliseconds: 450),
+        ghosts: const [],
+        variant: _rand.nextInt(3),
+      );
+    }
     final Duration hold;
     if (!switching) {
       hold = _ms(250, 1100);

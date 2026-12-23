@@ -36,9 +36,9 @@ setp LSSupportsOpeningDocumentsInPlace bool true
 # Vzhled se ridi telefonem (skin si aplikace vybira sama)
 $PB -c "Delete :UIUserInterfaceStyle" "$PLIST" >/dev/null 2>&1 || true
 setp CFBundleDisplayName string Nightwave
-# Aplikace umi cesky a anglicky, podle toho se ridi i okna systemu.
+# Jazyky aplikace, podle toho se ridi i okna systemu.
 $PB -c "Delete :CFBundleLocalizations" "$PLIST" >/dev/null 2>&1 || true
-$PB -c "Add :CFBundleLocalizations array" -c "Add :CFBundleLocalizations:0 string cs" -c "Add :CFBundleLocalizations:1 string en" "$PLIST"
+$PB -c "Add :CFBundleLocalizations array" -c "Add :CFBundleLocalizations:0 string cs" -c "Add :CFBundleLocalizations:1 string en" -c "Add :CFBundleLocalizations:2 string de" -c "Add :CFBundleLocalizations:3 string es" -c "Add :CFBundleLocalizations:4 string fr" -c "Add :CFBundleLocalizations:5 string it" -c "Add :CFBundleLocalizations:6 string pl" -c "Add :CFBundleLocalizations:7 string sk" -c "Add :CFBundleLocalizations:8 string zh-Hans" "$PLIST"
 setp UIStatusBarStyle string UIStatusBarStyleLightContent
 setp UIViewControllerBasedStatusBarAppearance bool true
 $PB -c "Delete :UISupportedInterfaceOrientations" "$PLIST" >/dev/null 2>&1 || true

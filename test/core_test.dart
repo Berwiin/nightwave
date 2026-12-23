@@ -14,7 +14,7 @@ import 'package:nightwave/ui/widgets/visualizer.dart';
 import 'package:nightwave/ui/widgets/wmp_visual.dart';
 
 void main() {
-  test('kazdy text ma anglicky preklad se stejnymi {0}', () {
+  test('kazdy text ma preklad do vsech jazyku se stejnymi {0}', () {
     final missing = <String>{};
     // Vsechna tr('...') ve zdrojovem kodu, i rozdelena na vic radku.
     final lit = r"'((?:[^'\\\n]|\\.)*)'";
@@ -39,10 +39,20 @@ void main() {
     expect(missing, isEmpty);
     final hole = RegExp(r'\{\d\}');
     List<String> holes(String s) => hole.allMatches(s).map((m) => m.group(0)!).toList()..sort();
-    enTexts.forEach((cs, en) => expect(holes(en), holes(cs), reason: cs));
-    L.en.value = true;
+    expect(L.modes.keys.toSet(), {'system', ...L.texts.keys});
+    for (final l in L.texts.entries.where((e) => e.key != 'cs')) {
+      expect(l.value.keys.toSet(), enTexts.keys.toSet(), reason: l.key);
+      l.value.forEach((cs, t) {
+        expect(t.trim(), isNotEmpty, reason: '${l.key}: $cs');
+        expect(holes(t), holes(cs), reason: '${l.key}: $cs');
+      });
+    }
+    L.lang.value = 'en';
     expect(tr('{0} stanic', [7]), '7 stations');
-    L.en.value = false;
+    L.lang.value = 'de';
+    expect(tr('{0} stanic', [7]), '7 Sender');
+    expect(L.decimal('1.25'), '1,25');
+    L.lang.value = 'cs';
     expect(tr('{0} stanic', [7]), '7 stanic');
   });
 

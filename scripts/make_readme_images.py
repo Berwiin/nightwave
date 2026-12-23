@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Slozi obrazky pro README ze snimku z testu ukazek:
-   python3 scripts/make_readme_images.py <slozka se snimky>   ->  docs/img/"""
+   python3 scripts/make_readme_images.py <slozka se snimky> <cs|en> [jen dvojice]   ->  docs/img/<jazyk>/"""
 import glob, os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
-SRC = os.path.abspath(sys.argv[1])
+SRC = os.path.abspath(sys.argv[1]); LANG = sys.argv[2]
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-OUT = 'docs/img'; os.makedirs(OUT, exist_ok=True)
+OUT = f'docs/img/{LANG}'; os.makedirs(OUT, exist_ok=True)
 F = 'assets/fonts/'
 load = lambda n: Image.open(f'{SRC}/{n}.webp').convert('RGB')
 
@@ -35,6 +35,17 @@ def put(bg, im, xy, r, frame=0, bar=0, radius_col=(14, 12, 20)):
 fit = lambda im, w: im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
 save = lambda im, n, q=86: im.save(f'{OUT}/{n}.webp', 'WEBP', quality=q, method=6)
 WINDOW = lambda im: (lambda b: (put(b, im, (60, 50), 16, bar=40), b)[1])(back(im.width + 120, im.height + 160))
+
+# Dvojice: pisnicky jako radio a audioknihy. Nadpis, okno a pred nim telefon.
+def pair(pc, tel, out, head, line, tint):
+    bg = back(1400, 990); d = ImageDraw.Draw(bg, 'RGBA'); d.rectangle((0, 0, 1400, 990), fill=(16, 8, 38, 90))
+    d.text((60, 82), head, font=ImageFont.truetype(F + 'Inter-Bold.ttf', 58), fill=tint, anchor='lm')
+    d.text((60, 144), line, font=ImageFont.truetype(F + 'Inter-SemiBold.ttf', 28), fill=(232, 222, 246), anchor='lm')
+    put(bg, fit(load(pc), 1060), (60, 200), 14, bar=34); put(bg, fit(load(tel), 316), (1010, 250), 48, frame=11); save(bg, out, 88)
+T = {'cs': (('Písničky jako živé rádio', 'Vlož MP3 nebo FLAC a každá skladba začne vysílat.'), ('Audioknihy stažené z internetu', 'Vlož MP3 nebo M4B a poslouchej. Kapitolu i místo si pamatuje.')),
+     'en': (('Songs as a live radio', 'Add MP3 or FLAC files and every song goes on air.'), ('Audiobooks from the internet', 'Add downloaded MP3 or M4B files. It remembers chapter and position.'))}[LANG]
+pair('pc_radio', 'tel_radio', 'radio', *T[0], (255, 181, 71)); pair('pc_knihy', 'tel_kniha', 'knihy', *T[1], (120, 226, 214))
+if 'dvojice' in sys.argv: sys.exit()
 
 # Uvodni animace: okno na pocitaci, pred nim telefon, oboje hraje.
 def film(name): return [Image.open(f).convert('RGB') for f in sorted(glob.glob(f'{SRC}/film_{name}_*.webp'))]

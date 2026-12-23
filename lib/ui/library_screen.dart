@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/l10n.dart';
 import '../core/app_controller.dart';
+import '../core/library.dart';
 import '../core/models.dart';
 import '../core/plat.dart';
 import '../core/shrink.dart';
@@ -380,10 +381,10 @@ class _InfoBox extends StatelessWidget {
       ),
       child: Text(
         books
-            ? '${Plat.ios ? tr('Tip: audioknihy jsou v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > Audioknihy.') : tr('Tip: všechno je ve složce {0}.', [root])} '
-                '${tr('Každá podsložka v Audioknihách je jedna kniha, kapitoly se řadí podle názvu a čísel (2 je před 10). Aplikace si u každé knihy pamatuje kapitolu a místo, kde jsi skončil.')}'
-            : '${Plat.ios ? tr('Tip: rádia jsou vidět i v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > Rádia.') : tr('Tip: všechno je ve složce {0}.', [root])} '
-                '${tr('Složky a soubory můžeš do Rádií kopírovat ve velkém. Název a obrázek rádia se berou z tagů souboru.')}',
+            ? '${Plat.ios ? tr('Tip: audioknihy jsou v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > {0}.', [LibraryService.booksFolderName]) : tr('Tip: všechno je ve složce {0}.', [root])} '
+                '${tr('Každá podsložka v {0} je jedna kniha, kapitoly se řadí podle názvu a čísel (2 je před 10). Aplikace si u každé knihy pamatuje kapitolu a místo, kde jsi skončil.', [LibraryService.booksFolderName])}'
+            : '${Plat.ios ? tr('Tip: rádia jsou vidět i v aplikaci Soubory v části Na mém iPhonu > NIGHTWAVE > {0}.', [LibraryService.radioFolderName]) : tr('Tip: všechno je ve složce {0}.', [root])} '
+                '${tr('Složky a soubory můžeš do {0} kopírovat ve velkém. Název a obrázek rádia se berou z tagů souboru.', [LibraryService.radioFolderName])}',
         style: RetroText.mono(19, color: RetroColors.textDim),
       ),
     );
@@ -786,8 +787,7 @@ class _VisualSettings extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 4),
                   child: Text(
-                    tr('Každé rádio se rozebere jen jednou, výsledek zůstane ve složce Vizualizace. '
-                    'Když rádio smažeš nebo nahradíš, jeho rozbor se smaže sám.'),
+                    tr('Každé rádio se rozebere jen jednou, výsledek zůstane ve složce {0}. Když rádio smažeš nebo nahradíš, jeho rozbor se smaže sám.', [VisualAnalyzer.folderName]),
                     style: RetroText.mono(17, color: RetroColors.textFaint),
                   ),
                 ),
@@ -1033,6 +1033,15 @@ class _AppearanceGroupState extends State<_AppearanceGroup> {
                   label: tr('Jazyk'),
                   value: tr(L.modes[mode] ?? ''),
                   onTap: () => _open(tr('JAZYK'), () => const _LangPage()),
+                ),
+              ),
+              Container(height: 1.5, color: RetroColors.borderDim),
+              _NavRow(
+                label: tr('Šum při ladění'),
+                value: app.noiseOn ? '${(app.noiseVolume * 100).round()} %' : tr('Vypnutý'),
+                onTap: () => _open(
+                  tr('ŠUM PŘI LADĚNÍ'),
+                  () => ListenableBuilder(listenable: app, builder: (context, _) => _NoisePage(app: app)),
                 ),
               ),
               Container(height: 1.5, color: RetroColors.borderDim),
@@ -1658,6 +1667,58 @@ Future<void> askForStorage(BuildContext context) async {
     ),
   );
   if (ok == true) await AudioAnalyzer.openStorageSettings();
+}
+
+/// Sum pri prepinani stanic: vypnout nebo zeslabit.
+class _NoisePage extends StatelessWidget {
+  const _NoisePage({required this.app});
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) => ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 30),
+        children: [
+          Text(
+            tr('Krátké zašumění jako u starého rádia. Když ho vypneš, stanice se přepnou rychle a potichu.'),
+            style: RetroText.mono(17, color: RetroColors.textFaint),
+          ),
+          const SizedBox(height: 8),
+          _ToggleRow(label: tr('Šum při přepínání stanic'), value: app.noiseOn, onChanged: app.setNoiseOn),
+          const SizedBox(height: 14),
+          AnimatedOpacity(
+            duration: const Duration(milliseconds: 180),
+            opacity: app.noiseOn ? 1 : 0.35,
+            child: IgnorePointer(
+              ignoring: !app.noiseOn,
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Expanded(child: Text(tr('Hlasitost šumu'), style: RetroText.mono(21))),
+                      Text('${(app.noiseVolume * 100).round()} %', style: RetroText.mono(21, color: RetroColors.amber)),
+                    ],
+                  ),
+                  SliderTheme(
+                    data: SliderTheme.of(context).copyWith(
+                      activeTrackColor: RetroColors.amber,
+                      inactiveTrackColor: RetroColors.borderDim,
+                      thumbColor: RetroColors.text,
+                      overlayColor: RetroColors.amber.withValues(alpha: 0.15),
+                      trackHeight: 6,
+                    ),
+                    child: Slider(
+                      min: 0.05,
+                      value: app.noiseVolume.clamp(0.05, 1.0),
+                      onChanged: app.setNoiseVolume,
+                      onChangeEnd: (_) => app.audio.previewNoise(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
 }
 
 class _PopupsPage extends StatelessWidget {

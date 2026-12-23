@@ -30,15 +30,21 @@ def enc(wav, name, title, artist, cover, album='Nightwave'):
     c = [FF, '-v', 'error', '-y', '-i', wav] + (['-i', f'docs/demo/{cover}.jpg', '-map', '0', '-map', '1', '-c:v', 'copy', '-disposition:v', 'attached_pic'] if cover else [])
     subprocess.run(c + ['-c:a', 'libmp3lame', '-b:a', '160k', '-id3v2_version', '3', '-metadata', f'title={title}', '-metadata', f'artist={artist}', '-metadata', f'album={album}', f'{OUT}/{name}.mp3'], check=True)
 
+NAZVY = {
+    'cs': [('Neonové pobřeží', 'Live mix, hodina na pláži po setmění'), ('Noční město', 'Elektronika mezi mrakodrapy'), ('Půlnoční moře', 'Chillout'),
+           ('Disko 80', 'Italo a synthpop'), ('Ranní hory', 'Pomalé probuzení')],
+    'en': [('Neon Coast', 'Live mix, an hour on the beach after dark'), ('Night City', 'Electronica between skyscrapers'), ('Midnight Sea', 'Chillout'),
+           ('Disco 80', 'Italo and synthpop'), ('Morning Mountains', 'Slow awakening')],
+}
 os.makedirs('build', exist_ok=True)
-for i, (bpm, root, prog, name, title, artist, cover) in enumerate([
-    (104, 45, [0, -4, 3, -2], 's1', 'Neonové pobřeží', 'Live mix, hodina na pláži po setmění', 'neonove_pobrezi'),
-    (112, 43, [0, 3, -2, -4], 's2', 'Noční město', 'Elektronika mezi mrakodrapy', 'nocni_mesto'),
-    (92, 47, [0, -5, -3, 2], 's3', 'Půlnoční moře', 'Chillout', 'pulnocni_more'),
-    (120, 45, [0, 5, 3, -2], 's4', 'Disko 80', 'Italo a synthpop', 'disko_80'),
-    (88, 50, [0, -3, 5, 2], 's5', 'Ranní hory', 'Pomalé probuzení', 'ranni_hory')]):
-    song('build/demo.wav', bpm, root, prog, i); enc('build/demo.wav', name, title, artist, cover)
-song('build/demo.wav', 70, 50, [0, -3], 9, 24); enc('build/demo.wav', 'k', '', 'Audiokniha', None)
+for i, (bpm, root, prog, cover) in enumerate([
+    (104, 45, [0, -4, 3, -2], 'neonove_pobrezi'), (112, 43, [0, 3, -2, -4], 'nocni_mesto'), (92, 47, [0, -5, -3, 2], 'pulnocni_more'),
+    (120, 45, [0, 5, 3, -2], 'disko_80'), (88, 50, [0, -3, 5, 2], 'ranni_hory')]):
+    song('build/demo.wav', bpm, root, prog, i)
+    for lang, n in NAZVY.items(): enc('build/demo.wav', f'{lang}_s{i + 1}', *n[i], cover)
+song('build/demo.wav', 70, 50, [0, -3], 9, 24); enc('build/demo.wav', 'k', '', '', None)
 song('build/demo.wav', 60, 62, [0], 11, 3); enc('build/demo.wav', 'ident', '', '', None)
-for c in ('vlna_mix', 'tichy_les', 'cesta_k_saturnu'): shutil.copy(f'docs/demo/{c}.jpg', OUT)
+for lang in NAZVY:
+    for c in ('vlna_mix', 'tichy_les', 'cesta_k_saturnu'):
+        shutil.copy(f'docs/demo/{c}.jpg' if lang == 'cs' else f'docs/demo/en/{c}.jpg', f'{OUT}/{lang}_{c}.jpg')
 print(sorted(os.listdir(OUT)))

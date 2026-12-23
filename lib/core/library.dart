@@ -14,6 +14,7 @@ import 'l10n.dart';
 import 'mix.dart';
 import 'models.dart';
 import 'plat.dart';
+import 'visual_data.dart';
 
 /// Knihovna radii.
 ///
@@ -64,9 +65,12 @@ class LibraryService {
     final old = root;
     root = Directory(shared);
     await root.create(recursive: true);
-    for (final name in const [radioFolderName, booksFolderName, 'Vizualizace']) {
-      final from = Directory(p.join(old.path, name));
-      if (from.existsSync()) await _moveInto(from, Directory(p.join(root.path, name)));
+    final before = [radioFolderName, booksFolderName, VisualAnalyzer.folderName];
+    _pickNames();
+    final after = [radioFolderName, booksFolderName, VisualAnalyzer.folderName];
+    for (var i = 0; i < before.length; i++) {
+      final from = Directory(p.join(old.path, before[i]));
+      if (from.existsSync()) await _moveInto(from, Directory(p.join(root.path, after[i])));
     }
     return true;
   }
@@ -92,6 +96,7 @@ class LibraryService {
   Future<void> init() async {
     root = rootOverride ?? await _pickRoot();
     await root.create(recursive: true);
+    _pickNames();
     final support = await getApplicationSupportDirectory();
     _metaDir = Directory(p.join(support.path, 'meta'));
     _artDir = Directory(p.join(_metaDir.path, 'art'));
@@ -212,15 +217,27 @@ class LibraryService {
 
   /// Dve hlavni slozky v Documents (videt v aplikaci Soubory):
   /// Radia/<skupina>/<stanice> a Audioknihy/<kniha>/<kapitoly>.
-  static const booksFolderName = 'Audioknihy';
-  static const radioFolderName = 'R\u00e1dia';
+  /// Nova instalace je zalozi podle jazyka (cesky, jinak anglicky), potom
+  /// uz zustavaji, i kdyz se jazyk zmeni.
+  static String booksFolderName = 'Audioknihy';
+  static String radioFolderName = 'R\u00e1dia';
+
+  void _pickNames() {
+    bool has(String n) => Directory(p.join(root.path, n)).existsSync();
+    final czech = has('R\u00e1dia') || has('Audioknihy') || (!has('Radio') && !has('Audiobooks') && L.czech);
+    radioFolderName = czech ? 'R\u00e1dia' : 'Radio';
+    booksFolderName = czech ? 'Audioknihy' : 'Audiobooks';
+    VisualAnalyzer.folderName = czech ? 'Vizualizace' : 'Visualizations';
+  }
 
   Directory get booksRoot => Directory(p.join(root.path, booksFolderName));
   Directory get radioRoot => Directory(p.join(root.path, radioFolderName));
 
   /// Nazvy, ktere v korenu nejsou skupinou radii. "Rádia" muze iOS vratit
   /// i v rozlozenem tvaru (a + carka), proto obe varianty.
-  static const _reservedTop = {'Inbox', booksFolderName, 'R\u00e1dia', 'Ra\u0301dia', 'Vizualizace'};
+  static const _reservedTop = {
+    'Inbox', 'Audioknihy', 'R\u00e1dia', 'Ra\u0301dia', 'Vizualizace', 'Radio', 'Audiobooks', 'Visualizations', //
+  };
 
   /// Jednorazove presune stare skupiny radii z korene Documents do slozky Radia.
   /// Vraci true, kdyz neco presunul (aplikace pak prepise ulozene cesty).

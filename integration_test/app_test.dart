@@ -214,6 +214,31 @@ void main() {
     }
     await shot('02_hraje');
 
+    // 3b. Vypnuty sum: prepnuti je rychle a sum se neozve. Zapnuty se ozve.
+    Future<(double, int)> tuneOnce(int i) async {
+      var top = 0.0;
+      final t = Stopwatch()..start();
+      final done = app.selectStation(i);
+      while (t.elapsedMilliseconds < 8000 && (app.isTuning || t.elapsedMilliseconds < 400)) {
+        await run(30);
+        if (app.audio.noiseLevel > top) top = app.audio.noiseLevel;
+      }
+      final ms = t.elapsedMilliseconds;
+      await done;
+      await run(300);
+      return (top, ms);
+    }
+
+    app.setNoiseOn(false);
+    final quiet = await tuneOnce(0);
+    app.setNoiseOn(true);
+    app.setNoiseVolume(0.3);
+    final loud = await tuneOnce(1);
+    log('sum vypnuty $quiet, zapnuty $loud');
+    expect(quiet.$1, 0);
+    expect(loud.$1, greaterThan(0.3));
+    app.setNoiseVolume(0.6);
+
     // 4. Rozbor zvuku pro vizualizer.
     app.analyzeAllVisuals();
     expect(await waitFor(() => app.visualTargets.every(VisualAnalyzer.instance.isDone), seconds: 90), isTrue,
@@ -348,14 +373,14 @@ void main() {
     await run(600);
 
     // 9. Jazyky a obrazovky nastaveni.
-    for (final lang in ['cs', 'en']) {
+    for (final lang in L.texts.keys) {
       await L.set(lang);
       await run(1200);
-      expect(find.text(lang == 'cs' ? 'Kanál: ' : 'Channel: '), findsOneWidget);
+      expect(find.text(tr('Kanál: ')), findsOneWidget);
       await shot('06_domu_$lang');
       await tester.tap(find.byIcon(Icons.settings_outlined).first);
       await run(900);
-      expect(find.text(lang == 'cs' ? 'RÁDIA' : 'RADIO'), findsWidgets);
+      expect(find.text(tr('RÁDIA')), findsWidgets);
       await shot('07_nastaveni_$lang');
       final list = find.byType(Scrollable).last;
       for (var i = 0; i < 6; i++) {
@@ -364,6 +389,15 @@ void main() {
         if (i == 1) await shot('08_nastaveni2_$lang');
       }
       await shot('09_nastaveni3_$lang');
+      for (final (row, name) in [('Šum při ladění', 'sum'), ('Jazyk', 'jazyk')]) {
+        await tester.ensureVisible(find.text(tr(row)).first);
+        await run(300);
+        await tester.tap(find.text(tr(row)).first);
+        await run(800);
+        if (name == 'sum' || lang == 'de') await shot('09_${name}_$lang');
+        await tester.pageBack();
+        await run(700);
+      }
       await tester.pageBack();
       await run(900);
     }

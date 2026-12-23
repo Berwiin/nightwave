@@ -87,11 +87,11 @@ class _NightwaveAppState extends State<NightwaveApp> with WidgetsBindingObserver
   Widget build(BuildContext context) {
     // Pri zmene skinu nebo jazyka se cela aplikace postavi znovu s novymi barvami.
     return ListenableBuilder(
-      listenable: Listenable.merge([Skin.current, L.en]),
+      listenable: Listenable.merge([Skin.current, L.lang]),
       builder: (context, _) {
         final palette = Skin.current.value;
         return MaterialApp(
-        key: ValueKey('${palette.id} ${L.en.value}'),
+        key: ValueKey('${palette.id} ${L.lang.value}'),
         title: 'Nightwave',
         debugShowCheckedModeBanner: false,
         theme: buildRetroTheme(),

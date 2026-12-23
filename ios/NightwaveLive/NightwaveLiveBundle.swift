@@ -12,9 +12,9 @@ struct NightwaveLiveBundle: WidgetBundle {
   }
 }
 
-/// Text v jazyku, ktery ma nastaveny aplikace.
-func liveText(_ lang: String?, _ cs: String, _ en: String) -> String {
-  lang == "en" ? en : cs
+/// Text, ktery uz prelozila aplikace (kdyby chybel, cesky).
+func liveText(_ t: [String: String]?, _ key: String, _ cs: String) -> String {
+  t?[key] ?? cs
 }
 
 extension NightwaveShrinkAttributes.ContentState {
@@ -45,13 +45,13 @@ struct ShrinkLiveActivity: Widget {
       let color = shrinkAccent(kind)
       return DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
-          Label(kind == "AUDIOKNIHY" ? liveText(state.lang, "AUDIOKNIHY", "AUDIOBOOKS") : liveText(state.lang, "RÁDIA", "RADIO"), systemImage: kind == "AUDIOKNIHY" ? "book.fill" : "radio.fill")
+          Label(liveText(state.t, "kind", kind), systemImage: kind == "AUDIOKNIHY" ? "book.fill" : "radio.fill")
             .font(.system(size: 14, weight: .bold, design: .monospaced))
             .foregroundColor(color)
             .lineLimit(1)
         }
         DynamicIslandExpandedRegion(.trailing) {
-          Text(state.finished ? liveText(state.lang, "HOTOVO", "DONE") : "\(state.done)/\(state.total)")
+          Text(state.finished ? liveText(state.t, "done", "HOTOVO") : "\(state.done)/\(state.total)")
             .font(.system(size: 14, weight: .bold, design: .monospaced))
             .foregroundColor(Color.white)
         }
@@ -63,7 +63,7 @@ struct ShrinkLiveActivity: Widget {
               Text(state.current)
                 .lineLimit(1)
               Spacer()
-              Text(liveText(state.lang, "ušetřeno \(state.saved)", "saved \(state.saved)"))
+              Text(liveText(state.t, "saved", "ušetřeno \(state.saved)"))
                 .foregroundColor(color)
             }
             .font(.system(size: 13, design: .monospaced))
@@ -99,22 +99,22 @@ struct ShrinkLockView: View {
     let books = kind == "AUDIOKNIHY"
     if state.finished {
       return books
-        ? liveText(state.lang, "Audioknihy zmenšeny", "Audiobooks shrunk")
-        : liveText(state.lang, "Rádia zmenšena", "Stations shrunk")
+        ? liveText(state.t, "title", "Audioknihy zmenšeny")
+        : liveText(state.t, "title", "Rádia zmenšena")
     }
     return books
-      ? liveText(state.lang, "Zmenšuji audioknihy", "Shrinking audiobooks")
-      : liveText(state.lang, "Zmenšuji rádia", "Shrinking stations")
+      ? liveText(state.t, "title", "Zmenšuji audioknihy")
+      : liveText(state.t, "title", "Zmenšuji rádia")
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text(liveText(state.lang, "NIGHTWAVE · ÚSPORA MÍSTA", "NIGHTWAVE · SAVE SPACE"))
+        Text(liveText(state.t, "head", "NIGHTWAVE · ÚSPORA MÍSTA"))
           .font(.system(size: 11, weight: .bold, design: .monospaced))
           .foregroundColor(Color.white.opacity(0.55))
         Spacer()
-        Text("\(state.finished ? state.done : state.done + 1) \(liveText(state.lang, "z", "of")) \(state.total)")
+        Text(liveText(state.t, "count", "\(state.finished ? state.done : state.done + 1) z \(state.total)"))
           .font(.system(size: 13, weight: .bold, design: .monospaced))
           .foregroundColor(color)
       }
@@ -128,7 +128,7 @@ struct ShrinkLockView: View {
           .lineLimit(1)
           .foregroundColor(Color.white.opacity(0.8))
         Spacer()
-        Text(liveText(state.lang, "ušetřeno \(state.saved)", "saved \(state.saved)"))
+        Text(liveText(state.t, "saved", "ušetřeno \(state.saved)"))
           .foregroundColor(color)
       }
       .font(.system(size: 13, design: .monospaced))

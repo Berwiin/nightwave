@@ -84,7 +84,17 @@ class ShrinkService extends ChangeNotifier {
   }
 
   Map<String, Object> _liveState({bool finished = false, String? text}) => {
-        'lang': L.en.value ? 'en' : 'cs',
+        // Hotove texty: rozsireni aplikace s aktivitou preklady nema.
+        't': {
+          'kind': tr(books ? 'AUDIOKNIHY' : 'RÁDIA'),
+          'head': tr('NIGHTWAVE · ÚSPORA MÍSTA'),
+          'title': finished
+              ? tr(books ? 'Audioknihy zmenšeny' : 'Rádia zmenšena')
+              : tr(books ? 'Zmenšuji audioknihy' : 'Zmenšuji rádia'),
+          'done': tr('HOTOVO'),
+          'saved': tr('ušetřeno {0}', [formatBytes(savedBytes)]),
+          'count': tr('{0} z {1}', [finished ? done : done + 1, total]),
+        },
         'done': done,
         'total': total,
         'current': text ?? current ?? '',
@@ -249,6 +259,6 @@ Future<void> _copyTags(String from, String to) async {
 
 /// Velikost souboru v citelne podobe (1,4 GB / 230 MB).
 String formatBytes(int b) {
-  if (b >= 1e9) return '${(b / 1e9).toStringAsFixed(1).replaceAll('.', L.en.value ? '.' : ',')} GB';
+  if (b >= 1e9) return '${L.decimal((b / 1e9).toStringAsFixed(1))} GB';
   return '${(b / 1e6).round()} MB';
 }
