@@ -93,7 +93,9 @@ class _StatusLine extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 84,
+          // V nekterych jazycich je stav delsi (IN DIRETTA), ramecek povoli.
+          constraints: const BoxConstraints(minWidth: 84),
+          padding: const EdgeInsets.symmetric(horizontal: 6),
           height: 20,
           alignment: Alignment.center,
           decoration: BoxDecoration(
