@@ -63,29 +63,43 @@ jobs:
       - run: ./build_apk.sh
       - uses: actions/upload-artifact@v4
         with: { name: Nightwave-Android, path: build/out/Nightwave.apk, retention-days: 30 }
+
+  android-test:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' android ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Misto na disku
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/PyPy /opt/microsoft /opt/google /usr/share/miniconda /usr/local/share/boost /opt/az
+          df -h / | tail -1
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '21' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
       - uses: actions/download-artifact@v4
         with: { name: fixtures, path: assets/test }
-      - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      # Gradle a emulator najednou se do pameti nevejdou: zkusebni verzi
-      # sestavit napred a Gradle pak ukoncit.
-      - run: |
-          rm -rf build/app; df -h / | tail -1
+      # Gradle a emulator najednou se do pameti nevejdou: obe zkusebni verze
+      # sestavit napred, po kazde ukoncit demony a az pak pustit emulator.
+      - name: Zkusebni verze
+        run: |
+          sudo fallocate -l 6G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 >/dev/null && sudo swapon /mnt/swap2
+          bash scripts/prepare.sh android
           perl -pi -e 's/-Xmx\d+G/-Xmx3G/; s/MaxMetaspaceSize=\d+G/MaxMetaspaceSize=1G/' android/gradle.properties
-          grep jvmargs android/gradle.properties
+          echo "kotlin.compiler.execution.strategy=in-process" >> android/gradle.properties
+          stop() { android/gradlew -p android --stop || true; sleep 5; }
           # Ostra verze pro procesor emulatoru, jinak stejna jako ta pro telefony.
           flutter build apk --release --target-platform android-x64
           mkdir -p build/x64 && cp build/app/outputs/flutter-apk/app-release.apk build/x64/
-          rm -rf build/app/intermediates
+          stop; rm -rf build/app
+          perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
           flutter build apk --debug --target integration_test/app_test.dart --target-platform android-x64 --dart-define=SHOTS=/sdcard/Pictures/nw
-          android/gradlew -p android --stop
-          # Zbyle demony Gradle a Kotlinu drzi pamet, kterou potrebuje emulator.
-          pkill -u "$USER" java || true
-          sleep 5
-          sudo fallocate -l 4G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 >/dev/null && sudo swapon /mnt/swap2 || true
-          rm -rf build/app/intermediates/merged_native_libs; df -h / | tail -1; free -m
+          stop; rm -rf build/app/intermediates; df -h / | tail -1; free -m
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
