@@ -62,7 +62,7 @@ jobs:
         with: { channel: stable, cache: true }
       - run: ./build_apk.sh
       - uses: actions/upload-artifact@v4
-        with: { name: Nightwave-Android, path: build/out/Nightwave.apk, retention-days: 5 }
+        with: { name: Nightwave-Android, path: build/out/Nightwave.apk, retention-days: 30 }
       - uses: actions/download-artifact@v4
         with: { name: fixtures, path: assets/test }
       - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
@@ -111,7 +111,7 @@ jobs:
         with: { channel: stable, cache: true }
       - run: ./build_windows.sh
       - uses: actions/upload-artifact@v4
-        with: { name: Nightwave-Windows, path: build/out/Nightwave, retention-days: 5 }
+        with: { name: Nightwave-Windows, path: build/out/Nightwave, retention-days: 30 }
       - uses: actions/download-artifact@v4
         with: { name: fixtures, path: assets/test }
       - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
@@ -179,7 +179,7 @@ jobs:
         with: { channel: stable, cache: true }
       - run: ./build_macos.sh
       - uses: actions/upload-artifact@v4
-        with: { name: Nightwave-macOS, path: build/out/Nightwave.dmg, retention-days: 5 }
+        with: { name: Nightwave-macOS, path: build/out/Nightwave.dmg, retention-days: 30 }
       - uses: actions/download-artifact@v4
         with: { name: fixtures, path: assets/test }
       - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
@@ -207,4 +207,4 @@ jobs:
       - run: ./build_ipa.sh
       - run: test -d build/ipa/Payload/Runner.app/PlugIns/NightwaveLive.appex
       - uses: actions/upload-artifact@v4
-        with: { name: Nightwave-iOS, path: build/ipa/Nightwave.ipa, retention-days: 5 }
+        with: { name: Nightwave-iOS, path: build/ipa/Nightwave.ipa, retention-days: 30 }
