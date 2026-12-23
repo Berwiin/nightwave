@@ -1,0 +1,89 @@
+name: Release
+# Sestavi vsechny verze a prida je k vydani. Spusti se znackou v1.2.3, nebo
+# rucne (Actions, Release, Run workflow) pro uz existujici znacku.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag: { description: 'Znacka vydani', required: true, default: 'v1.0.0' }
+permissions:
+  contents: write
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  zalozit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Nightwave FM $TAG" --notes-file docs/release.md
+
+  iphone:
+    needs: zalozit
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_ipa.sh
+      - run: test -d build/ipa/Payload/Runner.app/PlugIns/NightwaveLive.appex
+      - run: gh release upload "$TAG" build/ipa/Nightwave.ipa --clobber
+
+  mac:
+    needs: zalozit
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_macos.sh
+      - run: bash scripts/test_dmg.sh
+      - run: gh release upload "$TAG" build/out/Nightwave.dmg --clobber
+
+  windows:
+    needs: zalozit
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_windows.sh
+      - run: gh release upload "$TAG" build/out/Nightwave-Windows.zip --clobber
+
+  android:
+    needs: zalozit
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      KLIC: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      NW_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+    steps:
+      - name: Je nastaveny podpisovy klic?
+        id: klic
+        run: |
+          if [ -n "$KLIC" ] && [ -n "$NW_KEYSTORE_PASSWORD" ]; then
+            printf %s "$KLIC" | base64 -d > "$RUNNER_TEMP/nightwave.jks"
+            keytool -list -keystore "$RUNNER_TEMP/nightwave.jks" -storepass:env NW_KEYSTORE_PASSWORD -alias nightwave >/dev/null
+            echo ano=1 >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Chybi ANDROID_KEYSTORE_BASE64 a ANDROID_KEYSTORE_PASSWORD, APK se nevydava."
+          fi
+      - if: steps.klic.outputs.ano
+        uses: actions/checkout@v4
+      - if: steps.klic.outputs.ano
+        uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '21' }
+      - if: steps.klic.outputs.ano
+        uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - if: steps.klic.outputs.ano
+        run: |
+          NW_KEYSTORE="$RUNNER_TEMP/nightwave.jks" ./build_apk.sh
+          "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs build/out/Nightwave.apk | grep "CN=Nightwave"
+          gh release upload "$TAG" build/out/Nightwave.apk --clobber

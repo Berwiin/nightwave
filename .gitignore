@@ -28,3 +28,7 @@ ios/Flutter/flutter_export_environment.sh
 
 # Skladby pro testy (scripts/test_fixtures.sh)
 assets/test/
+
+# Podpisove klice do repozitare nepatri
+*.jks
+*.keystore

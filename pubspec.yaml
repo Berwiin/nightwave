@@ -1,7 +1,7 @@
 name: nightwave
 description: Vlastni radio z vlastnich MP3 a FLAC souboru.
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+2
 
 environment:
   sdk: '>=3.6.0 <4.0.0'

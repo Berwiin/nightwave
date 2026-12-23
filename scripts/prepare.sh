@@ -37,12 +37,17 @@ android)
     </application>
 </manifest>
 XML
-  # Porad stejny podpis, aby se nova verze nainstalovala pres starou.
-  cp platform/android/nightwave.keystore android/app/nightwave.keystore
   G=android/app/build.gradle.kts
   perl -pi -e 's/minSdk\s*=\s*flutter\.minSdkVersion/minSdk = 24/' $G
-  perl -0pi -e 's/(\n    buildTypes \{)/\n    signingConfigs {\n        getByName("debug") {\n            storeFile = file("nightwave.keystore")\n            storePassword = "android"\n            keyAlias = "androiddebugkey"\n            keyPassword = "android"\n        }\n    }\n$1/' $G
-  need $G 'nightwave.keystore'; need $G 'minSdk = 24'; need $G '"cz.wave.nightwave"'
+  # Podpis: verze ke stazeni se podepisuje vlastnim klicem, ktery v repozitari
+  # neni (cesta v NW_KEYSTORE, heslo v NW_KEYSTORE_PASSWORD). Bez nej se pouzije
+  # zkusebni klic tohoto pocitace.
+  if [ -n "${NW_KEYSTORE:-}" ]; then
+    cp "$NW_KEYSTORE" android/app/nightwave.jks
+    perl -0pi -e 's/(\n    buildTypes \{)/\n    signingConfigs {\n        getByName("debug") {\n            storeFile = file("nightwave.jks")\n            storePassword = System.getenv("NW_KEYSTORE_PASSWORD")\n            keyAlias = "nightwave"\n            keyPassword = System.getenv("NW_KEYSTORE_PASSWORD")\n        }\n    }\n$1/' $G
+    need $G 'nightwave.jks'
+  fi
+  need $G 'minSdk = 24'; need $G '"cz.wave.nightwave"'
   # Starsi balicky maji nizke compileSdk.
   R=android/build.gradle.kts
   cat > $R.tmp <<'KTS'
