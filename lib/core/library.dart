@@ -10,8 +10,10 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+import 'l10n.dart';
 import 'mix.dart';
 import 'models.dart';
+import 'plat.dart';
 
 /// Knihovna radii.
 ///
@@ -26,8 +28,70 @@ class LibraryService {
   late File _cacheFile;
   Map<String, dynamic> _cache = {};
 
+  /// Jen pro testy: jina korenova slozka.
+  static Directory? rootOverride;
+
+  /// Android: slozka primo v ulozisti telefonu ceka na povoleni.
+  bool needsStorageAccess = false;
+
+  /// iPhone: Dokumenty aplikace (videt v Souborech).
+  /// Mac a Windows: Hudba/Nightwave.
+  /// Android: slozka Nightwave v ulozisti telefonu, bez povoleni slozka aplikace.
+  Future<Directory> _pickRoot() async {
+    if (Plat.desktop) {
+      final home = Platform.environment[Plat.windows ? 'USERPROFILE' : 'HOME'];
+      final base = home != null
+          ? p.join(home, 'Music')
+          : (await getApplicationSupportDirectory()).path;
+      return Directory(p.join(base, 'Nightwave'));
+    }
+    if (Plat.android) {
+      final shared = await AudioAnalyzer.storage();
+      needsStorageAccess = shared == '';
+      if (shared != null && shared.isNotEmpty) return Directory(shared);
+      return await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
+    }
+    return getApplicationDocumentsDirectory();
+  }
+
+  /// Android: uzivatel mezitim povolil pristup k ulozisti. Presune knihovnu
+  /// do viditelne slozky Nightwave. Vraci true, kdyz se koren zmenil.
+  Future<bool> adoptSharedStorage() async {
+    if (!needsStorageAccess) return false;
+    final shared = await AudioAnalyzer.storage();
+    if (shared == null || shared.isEmpty) return false;
+    needsStorageAccess = false;
+    final old = root;
+    root = Directory(shared);
+    await root.create(recursive: true);
+    for (final name in const [radioFolderName, booksFolderName, 'Vizualizace']) {
+      final from = Directory(p.join(old.path, name));
+      if (from.existsSync()) await _moveInto(from, Directory(p.join(root.path, name)));
+    }
+    return true;
+  }
+
+  static Future<void> _moveInto(Directory from, Directory to) async {
+    await to.create(recursive: true);
+    for (final e in from.listSync()) {
+      final target = p.join(to.path, p.basename(e.path));
+      if (e is Directory) {
+        await _moveInto(e, Directory(target));
+      } else if (e is File && !File(target).existsSync()) {
+        try {
+          await e.rename(target);
+        } catch (_) {
+          await e.copy(target);
+          await e.delete();
+        }
+      }
+    }
+    if (from.listSync().isEmpty) await from.delete();
+  }
+
   Future<void> init() async {
-    root = await getApplicationDocumentsDirectory();
+    root = rootOverride ?? await _pickRoot();
+    await root.create(recursive: true);
     final support = await getApplicationSupportDirectory();
     _metaDir = Directory(p.join(support.path, 'meta'));
     _artDir = Directory(p.join(_metaDir.path, 'art'));
@@ -80,7 +144,7 @@ class LibraryService {
     }
     extras.sort((a, b) => naturalCompare(p.basename(a.path), p.basename(b.path)));
 
-    String relOf(File f) => '$rel/${p.relative(f.path, from: dir.path)}';
+    String relOf(File f) => '$rel/${p.relative(f.path, from: dir.path).replaceAll(r'\', '/')}';
     String keyOf(File f) {
       final st = f.statSync();
       return '${relOf(f)}|${st.size}';
@@ -94,7 +158,10 @@ class LibraryService {
     if (missing.isNotEmpty) {
       final ds = await AudioAnalyzer.durations([for (final f in missing) f.path]);
       for (var i = 0; i < missing.length && i < ds.length; i++) {
-        if (ds[i] > 0) _durations[keyOf(missing[i])] = ds[i];
+        var d = ds[i];
+        // Kdyz to nepozna system, zkusi se delka z hlavicky souboru.
+        if (d <= 0) d = await _headerDuration(missing[i].path);
+        if (d > 0) _durations[keyOf(missing[i])] = d;
       }
       try {
         await _durFile.writeAsString(jsonEncode(_durations));
@@ -110,14 +177,7 @@ class LibraryService {
     );
     if (spec.isEmpty) return null;
     // Obrazek stanice: cover.jpg / folder.jpg (nebo .png) ve slozce.
-    String? art;
-    for (final n in const ['cover.jpg', 'cover.png', 'folder.jpg', 'folder.png', 'Cover.jpg', 'Folder.jpg']) {
-      final f = File(p.join(dir.path, n));
-      if (f.existsSync()) {
-        art = f.path;
-        break;
-      }
-    }
+    final art = _coverIn(dir);
     return Station(
       path: dir.path,
       relPath: rel,
@@ -127,6 +187,14 @@ class LibraryService {
       seedKey: _aliases[rel],
       mix: spec,
     );
+  }
+
+  static Future<double> _headerDuration(String path) async {
+    try {
+      return await Isolate.run(() => (readMetadata(File(path)).duration?.inMilliseconds ?? 0) / 1000);
+    } catch (_) {
+      return 0;
+    }
   }
 
   late File _aliasFile;
@@ -159,6 +227,8 @@ class LibraryService {
   Future<bool> migrateLegacyLayout() async {
     await booksRoot.create(recursive: true);
     await radioRoot.create(recursive: true);
+    // Stare rozlozeni existovalo jen na iPhonu, jinde nic nepresouvat.
+    if (!Plat.ios) return false;
     var moved = false;
     final legacy = root.listSync().whereType<Directory>().where((d) {
       final name = p.basename(d.path);
@@ -272,7 +342,8 @@ class LibraryService {
         if (books && items.map((e) => e.title).toSet().length < items.length) {
           items = [for (final e in items) e.copyWith(title: _titleFromFile(e.path))];
         }
-        result.add(RadioFolder(name: folderName, path: dir.path, stations: items));
+        if (books) items = _dropNumbers(items);
+        result.add(RadioFolder(name: folderName, path: dir.path, stations: items, cover: books ? _coverIn(dir) : null));
       }
       return result;
     }
@@ -372,6 +443,31 @@ class LibraryService {
     return 'jpg';
   }
 
+  /// Obrazek ve slozce: cover nebo folder, jinak jediny obrazek, ktery v ni je.
+  String? _coverIn(Directory dir) {
+    final images = [
+      for (final f in dir.listSync().whereType<File>())
+        if (const ['.jpg', '.jpeg', '.png'].contains(p.extension(f.path).toLowerCase()) &&
+            !p.basename(f.path).startsWith('.'))
+          f.path,
+    ];
+    for (final i in images) {
+      if (const ['cover', 'folder'].contains(p.basenameWithoutExtension(i).toLowerCase())) return i;
+    }
+    return images.length == 1 ? images.single : null;
+  }
+
+  static final _leadNumber = RegExp(r'^\d{1,3}(?:\s*[-.)_]\s*|\s+)(?=\D)');
+
+  /// Kapitoly "01 Odlet", "02 Navrat": poradove cislo ukazuje seznam sam,
+  /// v nazvu by bylo dvakrat. Jen kdyz ho maji vsechny kapitoly.
+  List<Station> _dropNumbers(List<Station> items) {
+    if (items.length < 2 || !items.every((e) => _leadNumber.hasMatch(e.title))) return items;
+    final names = [for (final e in items) e.title.replaceFirst(_leadNumber, '')];
+    if (names.toSet().length < names.length) return items;
+    return [for (var i = 0; i < items.length; i++) items[i].copyWith(title: names[i])];
+  }
+
   String _titleFromFile(String path) =>
       p.basenameWithoutExtension(path).replaceAll('_', ' ').trim();
 
@@ -379,21 +475,21 @@ class LibraryService {
 
   String? validateName(String name) {
     final n = name.trim();
-    if (n.isEmpty) return 'Zadej název';
-    if (n.contains('/') || n.contains(':') || n.startsWith('.')) return 'Název obsahuje nepovolený znak';
-    if (_reservedTop.contains(n)) return 'Tento název je rezervovaný';
+    if (n.isEmpty) return tr('Zadej název');
+    if (n.contains(RegExp(r'[/:\\*?"<>|]')) || n.startsWith('.') || n.endsWith('.')) return tr('Název obsahuje nepovolený znak');
+    if (_reservedTop.contains(n)) return tr('Tento název je rezervovaný');
     return null;
   }
 
   Future<void> createFolder(String name, {bool book = false}) async {
     final dir = Directory(p.join(book ? booksRoot.path : radioRoot.path, name.trim()));
-    if (await dir.exists()) throw const FileSystemException('Složka už existuje');
+    if (await dir.exists()) throw FileSystemException(tr('Složka už existuje'));
     await dir.create();
   }
 
   Future<void> renameFolder(RadioFolder folder, String newName) async {
     final target = p.join(p.dirname(folder.path), newName.trim());
-    if (await Directory(target).exists()) throw const FileSystemException('Složka už existuje');
+    if (await Directory(target).exists()) throw FileSystemException(tr('Složka už existuje'));
     await Directory(folder.path).rename(target);
   }
 
@@ -410,6 +506,50 @@ class LibraryService {
   }
 
   /// Otevre vyber souboru (aplikace Soubory, iCloud ...) a nahraje je do slozky.
+  /// Prida zvukove soubory do slozky [dir], vrati kolik.
+  Future<int> importPaths(String dir, List<String> paths) async {
+    var count = 0;
+    for (final src in paths) {
+      if (!audioExtensions.contains(p.extension(src).toLowerCase())) continue;
+      final dest = _uniquePath(dir, p.basename(src));
+      final source = File(src);
+      try {
+        // V telefonu je vybrany soubor docasna kopie, staci ji presunout.
+        // Na pocitaci je to original uzivatele, ten se jen zkopiruje.
+        if (Plat.desktop) throw const FileSystemException('kopirovat');
+        await source.rename(dest);
+      } catch (_) {
+        await source.copy(dest);
+      }
+      count++;
+    }
+    return count;
+  }
+
+  /// Prida celou slozku s hudbou (i s podslozkami, treba mixovane radio).
+  Future<int> importDirectory(String src, {required bool book}) async {
+    final parent = book ? booksRoot.path : radioRoot.path;
+    // Slozka z knihovny samotne by se kopirovala sama do sebe.
+    if (p.equals(src, root.path) || p.isWithin(root.path, src) || p.isWithin(src, root.path)) return 0;
+    var target = p.join(parent, p.basename(src));
+    for (var i = 2; Directory(target).existsSync(); i++) {
+      target = p.join(parent, '${p.basename(src)} ($i)');
+    }
+    var count = 0;
+    await for (final e in Directory(src).list(recursive: true, followLinks: false)) {
+      if (e is! File) continue;
+      final ext = p.extension(e.path).toLowerCase();
+      final audio = audioExtensions.contains(ext);
+      if (!audio && !const ['.jpg', '.jpeg', '.png'].contains(ext)) continue;
+      final dest = File(p.join(target, p.relative(e.path, from: src)));
+      await dest.parent.create(recursive: true);
+      await e.copy(dest.path);
+      if (audio) count++;
+    }
+    if (count == 0 && Directory(target).existsSync()) await Directory(target).delete(recursive: true);
+    return count;
+  }
+
   Future<int> importInto(RadioFolder folder) async {
     final result = await FilePicker.platform.pickFiles(
       allowMultiple: true,
@@ -417,22 +557,10 @@ class LibraryService {
       allowedExtensions: audioExtensions.map((e) => e.substring(1)).toList(),
     );
     if (result == null) return 0;
-    var count = 0;
-    for (final picked in result.files) {
-      final src = picked.path;
-      if (src == null) continue;
-      final ext = p.extension(src).toLowerCase();
-      if (!audioExtensions.contains(ext)) continue;
-      final dest = _uniquePath(folder.path, p.basename(src));
-      final source = File(src);
-      try {
-        // Presun je rychly a nezabira misto dvakrat; kdyz nejde, zkopiruje se.
-        await source.rename(dest);
-      } catch (_) {
-        await source.copy(dest);
-      }
-      count++;
-    }
+    final count = await importPaths(folder.path, [
+      for (final f in result.files)
+        if (f.path != null) f.path!,
+    ]);
     try {
       await FilePicker.platform.clearTemporaryFiles();
     } catch (_) {}

@@ -1,7 +1,12 @@
+import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/services.dart';
 
+import 'src/windows.dart';
+
 /// Rozbor zvukoveho souboru v nativnim kodu (iOS: AVAssetReader + vDSP,
-/// Android: MediaCodec). Vysledek se zapise do souboru [out]:
+/// Android: MediaCodec, Windows: Media Foundation). Vysledek se zapise do souboru [out]:
 ///
 ///   hlavicka 8 bajtu: 'NWV1', fps, pocet pasem, 0, 0
 ///   pak pro kazdy snimek: hlasitost L, hlasitost R, pasma spektra
@@ -11,6 +16,7 @@ class AudioAnalyzer {
 
   static Future<bool> analyze({required String path, required String out, int fps = 25}) async {
     try {
+      if (Platform.isWindows) return await WindowsNative.analyze(path, out, fps);
       final ok = await _channel.invokeMethod<bool>('analyze', {'path': path, 'out': out, 'fps': fps});
       return ok ?? false;
     } catch (_) {
@@ -26,6 +32,7 @@ class AudioAnalyzer {
     bool he = false,
   }) async {
     try {
+      if (Platform.isWindows) return await WindowsNative.convert(path, out, bitrate);
       final r = await _channel.invokeMethod<String>('convert', {'path': path, 'out': out, 'bitrate': bitrate, 'he': he});
       return r ?? 'fail';
     } catch (_) {
@@ -37,6 +44,7 @@ class AudioAnalyzer {
   static Future<List<double>> durations(List<String> paths) async {
     if (paths.isEmpty) return const [];
     try {
+      if (Platform.isWindows) return await WindowsNative.durations(paths);
       final r = await _channel.invokeListMethod<double>('durations', {'paths': paths});
       return r ?? List<double>.filled(paths.length, 0);
     } catch (_) {
@@ -109,12 +117,58 @@ class AudioAnalyzer {
           });
   }
 
-  /// Zmeni ikonu aplikace (null = vychozi). iOS pak ukaze kratke upozorneni.
-  static Future<bool> setIcon(String? name) async {
+  /// Zmeni ikonu aplikace (null = vychozi). iPhone a Android ikonu na plose,
+  /// Mac a Windows ikonu v Docku / na hlavnim panelu, dokud aplikace bezi
+  /// (proto potrebuji primo obrazek [png] a po startu ho nastavit znovu).
+  static Future<bool> setIcon(String? name, {Uint8List? png}) async {
     try {
-      return await _channel.invokeMethod<bool>('setIcon', {'name': name}) ?? false;
+      if (Platform.isWindows) return WindowsNative.setIcon(png);
+      return await _channel.invokeMethod<bool>('setIcon', {'name': name, 'png': png}) ?? false;
     } catch (_) {
       return false;
     }
+  }
+
+  /// Mac a Windows: okno pres celou obrazovku a zpet.
+  static Future<void> setFullScreen(bool on) async {
+    try {
+      if (Platform.isWindows) return WindowsNative.setFullScreen(on);
+      if (Platform.isMacOS) await _channel.invokeMethod<void>('fullScreen', {'on': on});
+    } catch (_) {}
+  }
+
+  /// Android: cesta ke slozce Nightwave v ulozisti telefonu, "" kdyz k ni
+  /// aplikace jeste nema povoleny pristup, null kdyz to neni potreba.
+  static Future<String?> storage() async {
+    try {
+      return await _channel.invokeMethod<String>('storage');
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<bool> openStorageSettings() async {
+    try {
+      return await _channel.invokeMethod<bool>('openStorageSettings') ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Windows: multimedialni klavesy ('play', 'pause', 'next', 'prev').
+  static bool mediaKeysInit(void Function(String command) onCommand) {
+    if (!Platform.isWindows) return false;
+    try {
+      return WindowsNative.mediaInit(onCommand);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static void mediaKeysUpdate({required String title, required String artist, required bool playing}) {
+    if (!Platform.isWindows) return;
+    try {
+      WindowsNative.mediaUpdate(title, artist, playing);
+    } catch (_) {}
   }
 }

@@ -7,10 +7,12 @@ import 'package:flutter_volume_controller/flutter_volume_controller.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'l10n.dart';
 import 'audio_handler.dart';
 import 'library.dart';
 import 'mix.dart';
 import 'models.dart';
+import 'plat.dart';
 import 'shrink.dart';
 import 'visual_data.dart';
 
@@ -373,7 +375,9 @@ class AppController extends ChangeNotifier {
   // ---------- audioknihy ----------
   List<RadioFolder> books = [];
   int bookIndex = 0;
-  static const speeds = [0.8, 1.0, 1.15, 1.25, 1.5, 1.75, 2.0];
+  static const minSpeed = 0.5;
+  static const maxSpeed = 3.0;
+  static const speedStep = 0.05;
   double bookSpeed = 1.0;
 
   RadioFolder? get book => books.isEmpty ? null : books[bookIndex];
@@ -405,6 +409,11 @@ class AppController extends ChangeNotifier {
   }
 
   /// Tlacitko ON AIR vpravo nahore: vypinac radia.
+  /// Android: ukazat (jednou) zadost o slozku Nightwave v ulozisti telefonu?
+  bool get askStorage => library.needsStorageAccess && !(_prefs.getBool('storageAsked') ?? false);
+
+  void storageAsked() => _prefs.setBool('storageAsked', true);
+
   Future<void> powerToggle() => isOn ? audio.powerOff() : audio.play();
 
   Future<void> init() async {
@@ -421,7 +430,7 @@ class AppController extends ChangeNotifier {
     wmpStyle = _prefs.getInt('wmpStyle') ?? 0;
     wmpStack = _prefs.getInt('wmpStack') ?? 2;
     liveActivity = _prefs.getBool('liveActivity') ?? true;
-    shrink.live = liveActivity;
+    shrink.live = liveActivity && Plat.liveActivities;
     livePlayer = _prefs.getBool('livePlayer') ?? true;
     // Zbytky zivych aktivit z minula (aplikace byla mezitim ukoncena).
     unawaited(AudioAnalyzer.liveEnd());
@@ -435,7 +444,7 @@ class AppController extends ChangeNotifier {
     // pri pouhem otevreni aplikace zastavilo hudbu z jinych aplikaci.
     // Proto se hlasitost telefonu napoji az pri prvnim prehravani.
     volume = _prefs.getDouble('sysVolume') ?? volume;
-    if (Platform.isAndroid) await _initSystemVolume();
+    if (!Plat.ios) await _initSystemVolume();
     audio.currentIndex.addListener(_onStationChanged);
     audio.episodeIndex.addListener(_onEpisodeChanged);
     audio.wantPlaying.addListener(_onPlayingChanged);
@@ -444,7 +453,8 @@ class AppController extends ChangeNotifier {
     audio.tuneProfile.addListener(notifyListeners);
     audio.onBookFinished = _onBookFinished;
     audio.onEpisodeDone = _markChapterDone;
-    AudioAnalyzer.onLiveCommand = _onLiveCommand;
+    if (Plat.ios) AudioAnalyzer.onLiveCommand = _onLiveCommand;
+    _initMediaKeys();
     _progressTimer = Timer.periodic(const Duration(seconds: 5), (_) {
       if (isBooks && isOn) saveBookProgress();
     });
@@ -455,6 +465,36 @@ class AppController extends ChangeNotifier {
       presets[i] = _prefs.getString('preset:$i');
     }
     await refresh(initial: true);
+  }
+
+  /// Windows: multimedialni klavesy a karta s prehravanim v systemu.
+  void _initMediaKeys() {
+    if (!Plat.windows) return;
+    final ok = AudioAnalyzer.mediaKeysInit((c) {
+      switch (c) {
+        case 'play':
+          if (hasContent && !isOn) togglePlay();
+        case 'pause':
+          if (isOn) togglePlay();
+        case 'next':
+          isBooks ? nextEpisode() : next();
+        case 'prev':
+          isBooks ? previousEpisode() : previous();
+      }
+    });
+    if (!ok) return;
+    var last = '';
+    void sync() {
+      final m = audio.mediaItem.value;
+      if (m == null) return;
+      final sig = '${m.title}|${m.artist}|$isOn';
+      if (sig == last) return;
+      last = sig;
+      AudioAnalyzer.mediaKeysUpdate(title: m.title, artist: m.artist ?? '', playing: isOn);
+    }
+
+    audio.mediaItem.listen((_) => sync());
+    audio.wantPlaying.addListener(sync);
   }
 
   @override
@@ -472,6 +512,7 @@ class AppController extends ChangeNotifier {
       final prevStation = _renames[station?.relPath] ?? station?.relPath;
       _renames.clear();
       final prevBook = book?.name;
+      if (await library.adoptSharedStorage()) await VisualAnalyzer.instance.configure(library.root);
       final scanned = await library.scanAll();
       folders = scanned.radio;
       books = scanned.books;
@@ -575,9 +616,11 @@ class AppController extends ChangeNotifier {
   Future<void> nextEpisode() => audio.playEpisode(episodeIndex + 1);
   Future<void> previousEpisode() => audio.skipToPrevious();
 
-  void cycleSpeed() {
-    final i = speeds.indexOf(bookSpeed);
-    bookSpeed = speeds[(i + 1) % speeds.length];
+  void setBookSpeed(double v) {
+    // Na cele petisetiny, at se neukladaji cisla jako 1.2500000001.
+    final s = ((v.clamp(minSpeed, maxSpeed) / speedStep).round() * 5) / 100;
+    if (s == bookSpeed) return;
+    bookSpeed = s;
     audio.setBookSpeed(bookSpeed);
     _prefs.setDouble('bookSpeed', bookSpeed);
     notifyListeners();
@@ -613,12 +656,12 @@ class AppController extends ChangeNotifier {
   /// Pro seznam knih: "Kapitola 3 z 12".
   String bookProgressLabel(RadioFolder b) {
     final saved = _prefs.getString('bookpos:${b.name}');
-    if (saved == null) return '${b.chapterLabel} · nezačato';
-    if (saved == 'done') return '${b.chapterLabel} · dočteno';
+    if (saved == null) return tr('{0} · nezačato', [b.chapterLabel]);
+    if (saved == 'done') return tr('{0} · dočteno', [b.chapterLabel]);
     final rel = saved.split('|').first;
     final i = b.stations.indexWhere((s) => s.relPath == rel);
     if (i < 0) return b.chapterLabel;
-    return 'Kapitola ${i + 1} z ${b.stations.length}';
+    return tr('Kapitola {0} z {1}', [i + 1, b.stations.length]);
   }
 
   Future<void> _loadBook({required bool autoplay}) async {
@@ -796,6 +839,7 @@ class AppController extends ChangeNotifier {
 
   /// Zapne/vypne pravidelnou aktualizaci podle toho, jestli neco hraje.
   void _syncLivePlayer() {
+    if (!Plat.liveActivities) return;
     if (!livePlayer || !hasContent) return _stopLivePlayer();
     if (isOn) {
       _liveTimer ??= Timer.periodic(const Duration(seconds: 1), (_) => _pushLivePlayer());
@@ -837,8 +881,9 @@ class AppController extends ChangeNotifier {
       if (progress > 1) progress = 1;
       return {
         'title': e.title,
+        'lang': L.en.value ? 'en' : 'cs',
         'subtitle': book?.name ?? '',
-        'tag': 'KAPITOLA ${episodeIndex + 1}/${episodes.length}',
+        'tag': tr('KAPITOLA {0}/{1}', [episodeIndex + 1, episodes.length]),
         'playing': isOn,
         'book': true,
         // Zaokrouhleno: aktivita se neposila kvuli kazdemu promile.
@@ -850,8 +895,9 @@ class AppController extends ChangeNotifier {
     if (s == null) return null;
     return {
       'title': s.title,
+      'lang': L.en.value ? 'en' : 'cs',
       'subtitle': mixNowPlaying ?? folder?.name ?? '',
-      'tag': isTuning ? 'LADÍM…' : 'FM ${s.frequency}',
+      'tag': isTuning ? tr('LADÍM…') : 'FM ${s.frequency}',
       'playing': isOn,
       'book': false,
       'progress': 0.0,

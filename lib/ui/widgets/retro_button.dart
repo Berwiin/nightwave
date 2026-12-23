@@ -42,8 +42,8 @@ class _RetroButtonState extends State<RetroButton> {
     final bg = widget.active ? accent : RetroColors.panel;
     final fg = widget.active ? RetroColors.onAccent : (enabled ? RetroColors.text : RetroColors.textFaint);
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return ClickArea(
+      enabled: enabled,
       onTapDown: enabled ? (_) => setState(() => _down = true) : null,
       onTapCancel: enabled ? () => setState(() => _down = false) : null,
       onTapUp: enabled
@@ -130,8 +130,8 @@ class _SegmentCellState extends State<SegmentCell> {
             ? RetroColors.cellPressed
             : RetroColors.cell;
     final fg = widget.active ? RetroColors.onAccent : (enabled ? RetroColors.text : RetroColors.textFaint);
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return ClickArea(
+      enabled: enabled,
       onTapDown: enabled ? (_) => setState(() => _down = true) : null,
       onTapCancel: enabled ? () => setState(() => _down = false) : null,
       onTapUp: enabled
@@ -152,4 +152,26 @@ class _SegmentCellState extends State<SegmentCell> {
       ),
     );
   }
+}
+
+/// Plocha na klepnuti, mys nad ni ukaze ruku.
+class ClickArea extends StatelessWidget {
+  const ClickArea({super.key, required this.enabled, this.onTapDown, this.onTapUp, this.onTapCancel, required this.child});
+  final bool enabled;
+  final GestureTapDownCallback? onTapDown;
+  final GestureTapUpCallback? onTapUp;
+  final VoidCallback? onTapCancel;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTapDown: onTapDown,
+          onTapUp: onTapUp,
+          onTapCancel: onTapCancel,
+          child: child,
+        ),
+      );
 }

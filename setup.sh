@@ -1,5 +1,5 @@
 #!/bin/bash
-# Pripravi iOS projekt: vygeneruje slozky ios/ a android/, nastavi Info.plist,
+# Pripravi iOS projekt: vygeneruje Xcode projekt v ios/, nastavi Info.plist,
 # ikonu a stahne balicky. Spust jednou po rozbaleni:  ./setup.sh
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -14,7 +14,8 @@ if ! command -v pod >/dev/null 2>&1; then
 fi
 
 echo "==> Generuji platformni slozky (existujici soubory se neprepisuji)"
-if [ ! -d ios ]; then
+# Slozka ios/ v repozitari je (ikony, zive aktivity), ale bez Xcode projektu.
+if [ ! -d ios/Runner.xcodeproj ]; then
   flutter create --platforms=ios --org cz.wave --project-name nightwave .
 fi
 # Vychozi test z sablony odkazuje na neexistujici MyApp.
@@ -35,6 +36,9 @@ setp LSSupportsOpeningDocumentsInPlace bool true
 # Vzhled se ridi telefonem (skin si aplikace vybira sama)
 $PB -c "Delete :UIUserInterfaceStyle" "$PLIST" >/dev/null 2>&1 || true
 setp CFBundleDisplayName string Nightwave
+# Aplikace umi cesky a anglicky, podle toho se ridi i okna systemu.
+$PB -c "Delete :CFBundleLocalizations" "$PLIST" >/dev/null 2>&1 || true
+$PB -c "Add :CFBundleLocalizations array" -c "Add :CFBundleLocalizations:0 string cs" -c "Add :CFBundleLocalizations:1 string en" "$PLIST"
 setp UIStatusBarStyle string UIStatusBarStyleLightContent
 setp UIViewControllerBasedStatusBarAppearance bool true
 $PB -c "Delete :UISupportedInterfaceOrientations" "$PLIST" >/dev/null 2>&1 || true

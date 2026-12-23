@@ -3,8 +3,11 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../core/l10n.dart';
 import '../../core/models.dart';
+import '../speed_sheet.dart';
 import '../theme.dart';
+import 'marquee.dart';
 import 'surface.dart';
 
 /// Panel s nazvem stanice, blikajici teckou, "zivym" casem a spektrem.
@@ -35,11 +38,11 @@ class NowPlayingPanel extends StatelessWidget {
     final String title;
     final String subtitle;
     if (tuning) {
-      title = 'Ladím…';
-      subtitle = 'Chvilku strpení';
+      title = tr('Ladím…');
+      subtitle = tr('Chvilku strpení');
     } else if (station == null) {
-      title = 'Ticho v éteru';
-      subtitle = 'Žádná stanice';
+      title = tr('Ticho v éteru');
+      subtitle = tr('Žádná stanice');
     } else {
       title = station!.title;
       subtitle = detail ?? station!.subtitle;
@@ -53,13 +56,15 @@ class NowPlayingPanel extends StatelessWidget {
         children: [
           SizedBox(
             width: double.infinity,
-            child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.title(24)),
+            child: MarqueeText(title, style: RetroText.title(24)),
           ),
           const SizedBox(height: 4),
-          Text(subtitle,
-              maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.mono(20, color: RetroColors.textDim)),
+          SizedBox(
+            width: double.infinity,
+            child: MarqueeText(subtitle, style: RetroText.mono(20, color: RetroColors.textDim)),
+          ),
           const SizedBox(height: 5),
-          _StatusLine(state: tuning ? 'LADÍM' : (onAir ? 'ŽIVĚ' : 'VYPNUTO'), live: onAir && !tuning, folderName: folderName),
+          _StatusLine(state: tuning ? tr('LADÍM') : (onAir ? tr('ŽIVĚ') : tr('VYPNUTO')), live: onAir && !tuning, folderName: folderName),
           const SizedBox(height: 6),
           Expanded(
             child: visualizer ??
@@ -223,11 +228,12 @@ class BookPanel extends StatelessWidget {
   final Duration? duration;
   final double speed;
   final ValueChanged<Duration> onSeek;
-  final VoidCallback onSpeed;
+
+  /// Null = stitek s rychlosti se neukaze (okno na sirku ma posuvnik v pultu).
+  final VoidCallback? onSpeed;
 
   @override
   Widget build(BuildContext context) {
-    final speedText = '${speed == speed.roundToDouble() ? speed.toStringAsFixed(1) : speed}×';
     return Surface(
       radius: 9,
       padding: const EdgeInsets.fromLTRB(12, 10, 10, 8),
@@ -237,33 +243,33 @@ class BookPanel extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  episode?.title ?? 'Žádná kapitola',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                child: MarqueeText(
+                  episode?.title ?? tr('Žádná kapitola'),
                   style: RetroText.mono(27, color: RetroColors.text),
                 ),
               ),
-              const SizedBox(width: 6),
-              GestureDetector(
+              if (onSpeed != null) const SizedBox(width: 6),
+              if (onSpeed != null) GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: onSpeed,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                   decoration: BoxDecoration(
                     border: Border.all(color: RetroColors.amber, width: 1.5),
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  child: Text(speedText, style: RetroText.mono(18, color: RetroColors.amber)),
+                  child: Text(speedLabel(speed), style: RetroText.mono(18, color: RetroColors.amber)),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(
-            [if (bookName != null) bookName!, chapterLabel].join(' · '),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: RetroText.mono(19, color: RetroColors.textDim),
+          SizedBox(
+            width: double.infinity,
+            child: MarqueeText(
+              [if (bookName != null) bookName!, chapterLabel].join(' · '),
+              style: RetroText.mono(19, color: RetroColors.textDim),
+            ),
           ),
           const Spacer(),
           StreamBuilder<Duration>(
@@ -334,7 +340,7 @@ class _SeekBarState extends State<_SeekBar> {
               children: [
                 Text(_fmt(shown), style: RetroText.mono(17, color: RetroColors.text)),
                 const Spacer(),
-                Text('zbývá ${_fmt(left.isNegative ? Duration.zero : left)}',
+                Text(tr('zbývá {0}', [_fmt(left.isNegative ? Duration.zero : left)]),
                     style: RetroText.mono(17, color: RetroColors.textDim)),
               ],
             ),

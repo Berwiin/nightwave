@@ -35,10 +35,8 @@ void main() {
   float d = length(max(q, vec2(0.0))) + min(max(q.x, q.y), 0.0) - r;
 
   float coverage = clamp(0.5 - d, 0.0, 1.0);
-  if (coverage <= 0.0) {
-    fragColor = vec4(0.0);
-    return;
-  }
+  // Zadny predcasny "return": s nim shader na Windows nekdy nejde prelozit.
+  // Mimo plochu vyjde coverage 0, tedy pruhledno.
 
   // Normala okraje (smer ven).
   vec2 nrm;

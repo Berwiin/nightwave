@@ -131,7 +131,9 @@ class VisualAnalyzer {
     for (final s in stations) {
       if (s.isMix) continue;
       if (_failed.contains(s.path) || _working?.path == s.path || _queue.any((e) => e.path == s.path)) continue;
-      if (_loaded.containsKey(s.path) || isDone(s)) continue;
+      // Pozor: soubor se stejnym nazvem mohl byt mezitim zmenseny, pak jeho
+      // stary rozbor neplati, i kdyz je jeste v pameti.
+      if (isDone(s)) continue;
       _queue.add(s);
     }
     _pump();
@@ -167,6 +169,8 @@ class VisualAnalyzer {
       // Prazdne slozky odspodu.
       final dirs = entries.whereType<Directory>().toList()..sort((a, b) => b.path.length.compareTo(a.path.length));
       for (final d in dirs) {
+        // Do slozky se prave muze zapisovat rozbor, jen v ni jeste nic neni.
+        if (working != null && p.isWithin(d.path, working)) continue;
         try {
           if (d.existsSync() && d.listSync().isEmpty) d.deleteSync();
         } catch (_) {}

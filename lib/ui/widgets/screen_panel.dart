@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n.dart';
 import '../../core/models.dart';
 import '../theme.dart';
 import 'glass.dart';
@@ -26,7 +27,7 @@ class ScreenPanel extends StatelessWidget {
     this.chapterTag,
     this.artOverride,
     this.emptyTitle = 'NO SIGNAL',
-    this.emptyHint = 'Klepni a přidej první rádia',
+    this.emptyHint,
     this.nonStop,
     this.onNonStop,
     this.tuneProfile = TuneProfile.none,
@@ -71,7 +72,7 @@ class ScreenPanel extends StatelessWidget {
   /// Obal knihy, kdyz kapitola sama obrazek nema.
   final String? artOverride;
   final String emptyTitle;
-  final String emptyHint;
+  final String? emptyHint;
 
   @override
   Widget build(BuildContext context) {
@@ -162,7 +163,7 @@ class ScreenPanel extends StatelessWidget {
                         ? _TuningNoise(key: ObjectKey(tuneProfile), variant: tuneProfile.variant, signal: signal)
                         : const SizedBox.expand(),
                   ),
-                  if (station == null) _NoSignal(onTap: emptyAction, title: emptyTitle, hint: emptyHint),
+                  if (station == null) _NoSignal(onTap: emptyAction, title: emptyTitle, hint: emptyHint ?? tr('Klepni a přidej první rádia')),
                   // U radia je stav ZIVE v panelu dole a kontrolka ON AIR nahore,
                   // na obrazku zustava jen kapitola u audioknih.
                   if (station != null && bookMode)
@@ -204,7 +205,7 @@ class ScreenPanel extends StatelessWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         color: Colors.black.withValues(alpha: 0.7),
-                        child: Text('LADÍM STANICI…', style: RetroText.mono(24, color: RetroColors.screenText)),
+                        child: Text(tr('LADÍM STANICI…'), style: RetroText.mono(24, color: RetroColors.screenText)),
                       ),
                     ),
                   ),
@@ -326,7 +327,7 @@ class _NonStopSwitch extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            half('NORMÁL', !on, RetroColors.screenText),
+            half(tr('NORMÁL'), !on, RetroColors.screenText),
             Container(width: 1, color: RetroColors.screenDim),
             half('NONSTOP', on, RetroColors.amber),
           ],
@@ -614,8 +615,9 @@ class _LiveTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = onAir ? RetroColors.red : RetroColors.screenDim;
     return _InfoBox(
-      // Pevna sirka: LIVE i OFF AIR (nebo kapitola) stoji porad na stejnem miste.
-      width: label != null ? 150 : 96,
+      // Pevna sirka: LIVE i OFF AIR stoji porad na stejnem miste. U kapitoly
+      // podle poctu znaku, aby se vesla i treba 61/63.
+      width: label != null ? label!.length * 9.7 + 36 : 96,
       borderColor: onAir ? RetroColors.red : RetroColors.screenFaint,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,

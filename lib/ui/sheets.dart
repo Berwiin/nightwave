@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/l10n.dart';
 import '../core/app_controller.dart';
 import 'theme.dart';
 
@@ -52,12 +53,12 @@ class RetroListTile extends StatelessWidget {
     required this.subtitle,
     required this.selected,
     required this.onTap,
-    this.selectedLabel = 'Hraje',
+    String? selectedLabel,
     this.leading,
     this.live = false,
     this.numbers = false,
     this.badge,
-  });
+  }) : _selectedLabel = selectedLabel;
 
   /// Znacka pred stavem vpravo (u kapitol fajfka nebo hodinky).
   final Widget? badge;
@@ -69,14 +70,15 @@ class RetroListTile extends StatelessWidget {
   final bool numbers;
   final bool selected;
   final VoidCallback onTap;
-  final String selectedLabel;
+  final String? _selectedLabel;
+  String get selectedLabel => _selectedLabel ?? tr('Hraje');
   final Widget? leading;
   final bool live;
 
   @override
   Widget build(BuildContext context) {
-    final fg = selected ? RetroColors.bg : RetroColors.text;
-    final dim = selected ? RetroColors.bg.withValues(alpha: 0.7) : RetroColors.textDim;
+    final fg = selected ? RetroColors.onText : RetroColors.text;
+    final dim = selected ? RetroColors.onText.withValues(alpha: 0.7) : RetroColors.textDim;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
@@ -142,7 +144,7 @@ class RetroListTile extends StatelessWidget {
 Future<void> showFolderSheet(BuildContext context, AppController app, {required VoidCallback onManage}) {
   return showRetroSheet(
     context,
-    heading: 'SLOŽKY S RÁDII',
+    heading: tr('SLOŽKY S RÁDII'),
     builder: (ctx) => ListenableBuilder(
       listenable: app,
       builder: (ctx, _) => ListView(
@@ -153,7 +155,7 @@ Future<void> showFolderSheet(BuildContext context, AppController app, {required 
               title: app.folders[i].name,
               subtitle: app.folders[i].countLabel,
               selected: i == app.folderIndex,
-              selectedLabel: app.isOn ? 'Hraje' : 'Vybráno',
+              selectedLabel: app.isOn ? tr('Hraje') : tr('Vybráno'),
               live: app.isOn,
               onTap: () {
                 app.selectFolder(i);
@@ -165,7 +167,7 @@ Future<void> showFolderSheet(BuildContext context, AppController app, {required 
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: _SheetAction(
               icon: Icons.tune_rounded,
-              label: 'Spravovat složky a rádia',
+              label: tr('Spravovat složky a rádia'),
               onTap: () {
                 Navigator.of(ctx).pop();
                 onManage();
@@ -182,7 +184,7 @@ Future<void> showFolderSheet(BuildContext context, AppController app, {required 
 Future<void> showStationSheet(BuildContext context, AppController app) {
   return showRetroSheet(
     context,
-    heading: 'STANICE · ${(app.folder?.name ?? '').toUpperCase()}',
+    heading: tr('STANICE · {0}', [(app.folder?.name ?? '').toUpperCase()]),
     builder: (ctx) => ListenableBuilder(
       listenable: app,
       builder: (ctx, _) => ListView.builder(
@@ -194,7 +196,7 @@ Future<void> showStationSheet(BuildContext context, AppController app) {
             title: s.title,
             subtitle: 'FM ${s.frequency} · ${s.subtitle}',
             selected: i == app.stationIndex,
-            selectedLabel: app.isOn ? 'Živě' : 'Naladěno',
+            selectedLabel: app.isOn ? tr('Živě') : tr('Naladěno'),
             live: app.isOn,
             leading: StationThumb(path: s.artPath, size: 46),
             onTap: () {
@@ -265,7 +267,7 @@ class _SheetAction extends StatelessWidget {
 Future<void> showBookSheet(BuildContext context, AppController app, {required VoidCallback onManage}) {
   return showRetroSheet(
     context,
-    heading: 'AUDIOKNIHY',
+    heading: tr('AUDIOKNIHY'),
     builder: (ctx) => ListenableBuilder(
       listenable: app,
       builder: (ctx, _) => ListView(
@@ -277,7 +279,7 @@ Future<void> showBookSheet(BuildContext context, AppController app, {required Vo
               subtitle: app.bookProgressLabel(app.books[i]),
               numbers: true,
               selected: i == app.bookIndex,
-              selectedLabel: app.isOn ? 'Hraje' : 'Vybráno',
+              selectedLabel: app.isOn ? tr('Hraje') : tr('Vybráno'),
               live: app.isOn,
               leading: StationThumb(path: app.books[i].artPath, size: 46),
               onTap: () {
@@ -290,7 +292,7 @@ Future<void> showBookSheet(BuildContext context, AppController app, {required Vo
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: _SheetAction(
               icon: Icons.tune_rounded,
-              label: 'Spravovat audioknihy',
+              label: tr('Spravovat audioknihy'),
               onTap: () {
                 Navigator.of(ctx).pop();
                 onManage();
@@ -307,7 +309,7 @@ Future<void> showBookSheet(BuildContext context, AppController app, {required Vo
 Future<void> showEpisodeSheet(BuildContext context, AppController app) {
   return showRetroSheet(
     context,
-    heading: 'KAPITOLY · ${(app.book?.name ?? '').toUpperCase()}',
+    heading: tr('KAPITOLY · {0}', [(app.book?.name ?? '').toUpperCase()]),
     builder: (ctx) => ListenableBuilder(
       listenable: app,
       builder: (ctx, _) {
@@ -321,13 +323,13 @@ Future<void> showEpisodeSheet(BuildContext context, AppController app) {
             final done = state == -1;
             final started = state > 0;
             final mins = (state / 60000).floor();
-            final fg = i == current ? RetroColors.bg : null;
+            final fg = i == current ? RetroColors.onText : null;
             return RetroListTile(
               title: e.title,
               subtitle: done
-                  ? 'Dohráno · ${e.format}'
+                  ? tr('Dohráno · {0}', [e.format])
                   : started
-                      ? 'Rozposloucháno · ${mins < 1 ? 'méně než minuta' : '$mins min'}'
+                      ? (mins < 1 ? tr('Rozposloucháno · méně než minuta') : tr('Rozposloucháno · {0} min', [mins]))
                       : e.format,
               numbers: true,
               selected: i == current,
@@ -337,14 +339,14 @@ Future<void> showEpisodeSheet(BuildContext context, AppController app) {
                   : started
                       ? Icon(Icons.schedule_rounded, size: 22, color: fg ?? RetroColors.amber)
                       : null,
-              selectedLabel: app.isOn ? 'Posloucháš' : 'Pozastaveno',
+              selectedLabel: app.isOn ? tr('Posloucháš') : tr('Pozastaveno'),
               live: app.isOn,
               leading: SizedBox(
                 width: 34,
                 child: Text(
                   (i + 1).toString().padLeft(2, '0'),
                   style: RetroText.condensed(26,
-                      color: i == current ? RetroColors.bg : (done ? RetroColors.textFaint : RetroColors.amber)),
+                      color: i == current ? RetroColors.onText : (done ? RetroColors.textFaint : RetroColors.amber)),
                 ),
               ),
               onTap: () {

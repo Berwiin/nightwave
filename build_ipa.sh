@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Po stazeni z GitHubu Xcode projekt jeste neni, vyrobi ho setup.sh.
+[ -d ios/Runner.xcodeproj ] || ./setup.sh
+
 # Alternativni ikony (vyber ikony v nastaveni aplikace): Xcode je musi pribalit.
 PBX=ios/Runner.xcodeproj/project.pbxproj
 if ! grep -q "ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS" "$PBX"; then

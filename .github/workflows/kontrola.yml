@@ -1,0 +1,229 @@
+name: Kontrola
+# Postavi a vyzkousi verze pro vsechny systemy. iPhone a Mac jsou az nakonec,
+# jejich minuty jsou desetkrat drazsi. Rucne jde pustit jen vybrany system.
+on:
+  push:
+    branches: [platformy]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: kontrola-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      co: ${{ steps.p.outputs.co }}
+    steps:
+      # Do zpravy commitu jde napsat [jen: android windows]; bez toho vse.
+      - id: p
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          CO=$(printf '%s' "$MSG" | sed -n 's/.*\[jen: \([a-z ]*\)\].*/\1/p' | head -1)
+          echo "co= ${CO:-android windows macos ios} " >> "$GITHUB_OUTPUT"
+
+  testy:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - name: ffmpeg
+        timeout-minutes: 3
+        run: |
+          python3 -m venv /tmp/ff && /tmp/ff/bin/pip install -q imageio-ffmpeg
+          sudo ln -sf "$(/tmp/ff/bin/python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')" /usr/local/bin/ffmpeg
+          ffmpeg -version | head -1
+      - run: bash scripts/test_fixtures.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: fixtures, path: assets/test, retention-days: 1 }
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+
+  android:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' android ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Misto na disku
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/PyPy /opt/microsoft /opt/google /usr/share/miniconda /usr/local/share/boost /opt/az
+          df -h / | tail -1
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '21' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_apk.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Nightwave-Android, path: build/out/Nightwave.apk, retention-days: 30 }
+
+  android-test:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' android ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Misto na disku
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/share/swift /opt/hostedtoolcache/CodeQL /opt/hostedtoolcache/PyPy /opt/microsoft /opt/google /usr/share/miniconda /usr/local/share/boost /opt/az
+          df -h / | tail -1
+      - uses: actions/setup-java@v4
+        with: { distribution: zulu, java-version: '21' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: assets/test }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # Gradle a emulator najednou se do pameti nevejdou: obe zkusebni verze
+      # sestavit napred, po kazde ukoncit demony a az pak pustit emulator.
+      - name: Zkusebni verze
+        run: |
+          sudo fallocate -l 6G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap /mnt/swap2 >/dev/null && sudo swapon /mnt/swap2
+          bash scripts/prepare.sh android
+          perl -pi -e 's/-Xmx\d+G/-Xmx3G/; s/MaxMetaspaceSize=\d+G/MaxMetaspaceSize=1G/' android/gradle.properties
+          echo "kotlin.compiler.execution.strategy=in-process" >> android/gradle.properties
+          stop() { android/gradlew -p android --stop || true; sleep 5; }
+          # Ostra verze pro procesor emulatoru, jinak stejna jako ta pro telefony.
+          flutter build apk --release --target-platform android-x64
+          mkdir -p build/x64 && cp build/app/outputs/flutter-apk/app-release.apk build/x64/
+          stop; rm -rf build/app
+          perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
+          flutter build apk --debug --target integration_test/app_test.dart --target-platform android-x64 --dart-define=SHOTS=/sdcard/Pictures/nw
+          stop; rm -rf build/app/intermediates; df -h / | tail -1; free -m
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          # Cisty Android: aplikace Googlu na pozadi by emulator zahltily.
+          target: default
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048 -partition-size 4096
+          disable-animations: false
+          script: bash scripts/test_android.sh
+      - name: Nahledy
+        if: always()
+        shell: bash
+        run: python3 scripts/ci_nahledy.py build/snimky || python scripts/ci_nahledy.py build/snimky || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: snimky-android, path: build/snimky, retention-days: 3 }
+
+  windows:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' windows ')
+    runs-on: windows-latest
+    timeout-minutes: 50
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_windows.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Nightwave-Windows, path: build/out/Nightwave, retention-days: 30 }
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: assets/test }
+      - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
+      # Server nema zvukovou kartu, bez ni by se prehravani neposouvalo.
+      - uses: LABSN/sound-ci-helpers@v1
+      - run: Set-DisplayResolution -Width 1600 -Height 1000 -Force
+        shell: powershell
+        continue-on-error: true
+      - run: flutter test integration_test/app_test.dart -d windows --dart-define=SHOTS="$(cygpath -m "$PWD")/build/snimky"
+      - name: Hotova aplikace se spusti
+        if: always()
+        shell: powershell
+        run: |
+          $p = Start-Process build/out/Nightwave/Nightwave.exe -PassThru
+          Start-Sleep 12
+          if ($p.HasExited) { throw "Aplikace spadla, kod $($p.ExitCode)" }
+          $p.Refresh(); "Okno: $($p.MainWindowTitle), pamet $([int]($p.WorkingSet64/1MB)) MB"
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $i = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          [System.Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size)
+          New-Item -ItemType Directory -Force build/snimky | Out-Null
+          $i.Save("$PWD/build/snimky/plocha.png")
+          Stop-Process -Id $p.Id
+      - name: Nahledy
+        if: always()
+        shell: bash
+        run: python3 scripts/ci_nahledy.py build/snimky || python scripts/ci_nahledy.py build/snimky || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: snimky-windows, path: build/snimky, retention-days: 3 }
+
+  # Snimky do README (jen kdyz je ve zprave commitu [jen: ukazky]).
+  ukazky:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' ukazky ')
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: bash scripts/prepare.sh windows
+      - run: |
+          python -m pip install -q numpy pillow imageio-ffmpeg
+          python scripts/demo_library.py "$(python -c 'import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())')"
+          perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
+      - uses: LABSN/sound-ci-helpers@v1
+      - run: Set-DisplayResolution -Width 1600 -Height 1000 -Force
+        shell: powershell
+        continue-on-error: true
+      - run: flutter test integration_test/ukazky_test.dart -d windows --dart-define=SHOTS="$(cygpath -m "$PWD")/build/ukazky"
+      - if: always()
+        run: python scripts/ci_nahledy.py build/ukazky --cele
+
+  macos:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' macos ')
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_macos.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: Nightwave-macOS, path: build/out/Nightwave.dmg, retention-days: 30 }
+      - uses: actions/download-artifact@v4
+        with: { name: fixtures, path: assets/test }
+      - run: perl -pi -e 's{^(    - assets/logo/logo_radio.png)}{    - assets/test/\n$1}' pubspec.yaml
+      - run: flutter test integration_test/app_test.dart -d macos --dart-define=SHOTS="$PWD/build/snimky"
+      - name: DMG a hotova aplikace
+        if: always()
+        run: bash scripts/test_dmg.sh
+      - name: Nahledy
+        if: always()
+        shell: bash
+        run: python3 scripts/ci_nahledy.py build/snimky || python scripts/ci_nahledy.py build/snimky || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: snimky-macos, path: build/snimky, retention-days: 3 }
+
+  ios:
+    needs: [plan, testy]
+    if: contains(needs.plan.outputs.co, ' ios ')
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: ./build_ipa.sh
+      - run: test -d build/ipa/Payload/Runner.app/PlugIns/NightwaveLive.appex
+      - uses: actions/upload-artifact@v4
+        with: { name: Nightwave-iOS, path: build/ipa/Nightwave.ipa, retention-days: 30 }

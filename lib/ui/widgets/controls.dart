@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/l10n.dart';
+import '../../core/plat.dart';
 import '../theme.dart';
 import 'blink.dart';
+import 'marquee.dart';
 import 'retro_button.dart';
 import 'surface.dart';
 
@@ -41,7 +44,7 @@ class VolumeBar extends StatelessWidget {
         children: [
           Expanded(
             child: _MiniBar(
-              icon: Icons.phone_iphone_rounded,
+              icon: Plat.desktop ? Icons.computer_rounded : Icons.phone_iphone_rounded,
               value: phone,
               selected: !appSelected,
               accent: null,
@@ -312,7 +315,7 @@ class OnAirLamp extends StatelessWidget {
 
 /// Radek "Kanál: Nazev ▾" pod obrazovkou.
 class ChannelSelector extends StatelessWidget {
-  const ChannelSelector({super.key, required this.label, this.onTap, this.prefix = 'Kanál: '});
+  const ChannelSelector({super.key, required this.label, this.onTap, required this.prefix});
   final String label;
   final String prefix;
   final VoidCallback? onTap;
@@ -334,7 +337,7 @@ class ChannelSelector extends StatelessWidget {
           children: [
             Text(prefix, style: RetroText.mono(22, color: RetroColors.textDim)),
             Expanded(
-              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: RetroText.mono(22)),
+              child: MarqueeText(label, style: RetroText.mono(22)),
             ),
             Icon(Icons.arrow_drop_down_rounded, color: RetroColors.text, size: 30),
           ],
@@ -388,8 +391,8 @@ class _PlayPauseToggleState extends State<PlayPauseToggle> {
           ),
         );
 
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
+    return ClickArea(
+      enabled: enabled,
       onTapDown: enabled ? (_) => setState(() => _down = true) : null,
       onTapCancel: enabled ? () => setState(() => _down = false) : null,
       onTapUp: enabled
@@ -529,7 +532,7 @@ class _PresetButtonState extends State<PresetButton> {
               height: 34,
               child: Center(
                 child: Text(
-                  widget.name ?? 'prázdná',
+                  widget.name ?? tr('prázdná'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,

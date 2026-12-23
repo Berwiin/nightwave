@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../core/l10n.dart';
 import '../theme.dart';
 import 'visualizer.dart' show VisLevels;
 
@@ -343,8 +344,8 @@ class _WmpVisualState extends State<WmpVisual> with SingleTickerProviderStateMix
       return;
     }
     final name = [
-      WmpVisual.presetNames[_cur],
-      for (final l in _extras) WmpVisual.presetNames[l.preset],
+      tr(WmpVisual.presetNames[_cur]),
+      for (final l in _extras) tr(WmpVisual.presetNames[l.preset]),
     ].join(' + ');
     if (rebuild) {
       setState(() => _label = name);
@@ -1053,7 +1054,7 @@ class _WmpVisualState extends State<WmpVisual> with SingleTickerProviderStateMix
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   color: Colors.black.withValues(alpha: 0.6),
                   child: Text(
-                    (_label ?? (_waiting ? 'Čekám na rozbor zvuku…' : '')).toUpperCase(),
+                    (_label ?? (_waiting ? tr('Čekám na rozbor zvuku…') : '')).toUpperCase(),
                     style: RetroText.mono(18, color: RetroColors.screenText),
                   ),
                 ),

@@ -88,7 +88,7 @@ class MixSpec {
     for (final f in songFiles) {
       final d = dur(f.path);
       if (d <= 1) continue;
-      var name = _base(f.path);
+      var name = _base(f.rel);
       var order = '';
       final at = RegExp(r'\s*@([0-9a-fA-F]+)$').firstMatch(name);
       if (at != null) {
@@ -130,7 +130,7 @@ class MixSpec {
     for (final f in extraFiles) {
       final d = dur(f.path);
       if (d <= 0.3) continue;
-      final name = _base(f.path);
+      final name = _base(f.rel);
       String rest(String marker) {
         final i = name.indexOf(marker);
         var r = name.substring(i + marker.length);

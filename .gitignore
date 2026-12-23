@@ -3,8 +3,16 @@
 .flutter-plugins
 .flutter-plugins-dependencies
 .packages
+.metadata
+*.iml
+.idea/
 build/
 pubspec.lock
+
+# Slozky systemu se vyrabeji pri sestaveni (scripts/prepare.sh z platform/)
+/android/
+/macos/
+/windows/
 
 # iOS (vse ostatni v ios/ vytvori setup.sh pres flutter create)
 ios/Pods/
@@ -17,3 +25,10 @@ ios/Flutter/flutter_export_environment.sh
 
 # macOS
 .DS_Store
+
+# Skladby pro testy (scripts/test_fixtures.sh)
+assets/test/
+
+# Podpisove klice do repozitare nepatri
+*.jks
+*.keystore

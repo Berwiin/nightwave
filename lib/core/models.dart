@@ -1,4 +1,5 @@
 /// Datove modely: slozka (skupina radii) a stanice (jeden soubor).
+import 'l10n.dart';
 import 'mix.dart';
 
 class Station {
@@ -77,7 +78,10 @@ class Station {
 }
 
 class RadioFolder {
-  RadioFolder({required this.name, required this.path, required this.stations});
+  RadioFolder({required this.name, required this.path, required this.stations, this.cover});
+
+  /// Obal knihy jako obrazek ve slozce (cover.jpg).
+  final String? cover;
 
   final String name;
   final String path;
@@ -85,21 +89,22 @@ class RadioFolder {
 
   String get countLabel {
     final n = stations.length;
-    if (n == 1) return '1 stanice';
-    if (n >= 2 && n <= 4) return '$n stanice';
-    return '$n stanic';
+    if (n == 1) return tr('1 stanice');
+    if (n >= 2 && n <= 4) return tr('{0} stanice', [n]);
+    return tr('{0} stanic', [n]);
   }
 
   /// Pro audioknihy: "12 kapitol".
   String get chapterLabel {
     final n = stations.length;
-    if (n == 1) return '1 kapitola';
-    if (n >= 2 && n <= 4) return '$n kapitoly';
-    return '$n kapitol';
+    if (n == 1) return tr('1 kapitola');
+    if (n >= 2 && n <= 4) return tr('{0} kapitoly', [n]);
+    return tr('{0} kapitol', [n]);
   }
 
   /// Obal: prvni soubor, ktery nejaky obrazek ma.
   String? get artPath {
+    if (cover != null) return cover;
     for (final s in stations) {
       if (s.artPath != null) return s.artPath;
     }
