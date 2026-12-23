@@ -196,12 +196,13 @@ void main() {
       expect(await waitFor(() => !app.isTuning && app.audio.position > Duration.zero), isTrue, reason: '$what se nenaladi');
       await run(700);
       final a = app.audio.position;
+      final dur0 = app.audio.duration?.inMilliseconds ?? 0;
       final at = DateTime.now();
       await run(1500);
       var moved = (app.audio.position - a).inMilliseconds;
       final real = DateTime.now().difference(at).inMilliseconds;
-      final dur = app.audio.duration?.inMilliseconds ?? 0;
-      if (moved < 0) moved += dur; // skladba mezitim zacala znovu
+      // Skladba mezitim zacala znovu, nebo mix presel na dalsi.
+      if (moved < 0) moved += dur0;
       log('$what: $a -> ${app.audio.position} z ${app.audio.duration}');
       expect(moved, inInclusiveRange(real - 900, real + 900), reason: '$what neposouva polohu');
     }
