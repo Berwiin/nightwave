@@ -75,6 +75,10 @@ jobs:
           rm -rf build/app; df -h / | tail -1
           perl -pi -e 's/-Xmx\d+G/-Xmx3G/; s/MaxMetaspaceSize=\d+G/MaxMetaspaceSize=1G/' android/gradle.properties
           grep jvmargs android/gradle.properties
+          # Ostra verze pro procesor emulatoru, jinak stejna jako ta pro telefony.
+          flutter build apk --release --target-platform android-x64
+          mkdir -p build/x64 && cp build/app/outputs/flutter-apk/app-release.apk build/x64/
+          rm -rf build/app/intermediates
           flutter build apk --debug --target integration_test/app_test.dart --target-platform android-x64 --dart-define=SHOTS=/sdcard/Pictures/nw
           android/gradlew -p android --stop
           # Zbyle demony Gradle a Kotlinu drzi pamet, kterou potrebuje emulator.
@@ -86,7 +90,8 @@ jobs:
         with:
           api-level: 34
           arch: x86_64
-          target: google_apis
+          # Cisty Android: aplikace Googlu na pozadi by emulator zahltily.
+          target: default
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048 -partition-size 4096
           disable-animations: false

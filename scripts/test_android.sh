@@ -35,7 +35,7 @@ adb pull /sdcard/Pictures/nw $S/ || true
 
 # Hotove APK tak, jak si ho uzivatel nainstaluje.
 adb uninstall cz.wave.nightwave >/dev/null 2>&1
-adb install build/out/Nightwave.apk || { echo "APK nejde na x86 emulator, plati test vyse"; exit 0; }
+adb install build/x64/app-release.apk || exit 1
 adb logcat -c
 adb shell monkey -p cz.wave.nightwave -c android.intent.category.LAUNCHER 1
 sleep 25

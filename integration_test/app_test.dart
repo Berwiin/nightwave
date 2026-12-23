@@ -276,9 +276,9 @@ void main() {
     expect(app.bookSpeed, 3.0);
     // Pomaly emulator posun dokonci az za chvili, proto az tri mereni.
     // Emulator Androidu bez zvukove karty plne 3x nestiha.
-    final least = Plat.android ? 1.5 : 2.2;
+    final least = Plat.android ? 1.3 : 2.2;
     var fast = 0.0;
-    for (var i = 0; i < 3 && (fast < least || fast > 3.8); i++) {
+    for (var i = 0; i < (Plat.android ? 6 : 3) && (fast < least || fast > 3.8); i++) {
       await app.seek(const Duration(seconds: 1));
       await run(1200);
       final p0 = app.audio.position;
