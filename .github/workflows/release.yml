@@ -1,16 +1,14 @@
 name: Release
-# Sestavi vsechny verze a prida je k vydani. Spusti se znackou v1.2.3, nebo
-# rucne (Actions, Release, Run workflow) pro uz existujici znacku.
+# Sestavi vsechny verze a prida je k vydani. Spousti se rucne: Actions, Release,
+# Run workflow. Znacku i vydani zalozi samo, opakovane spusteni soubory prepise.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag: { description: 'Znacka vydani', required: true, default: 'v1.0.0' }
 permissions:
   contents: write
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ inputs.tag }}
   GH_TOKEN: ${{ github.token }}
   GH_REPO: ${{ github.repository }}
 jobs:
@@ -18,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Nightwave FM $TAG" --notes-file docs/release.md
+      - run: gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$GITHUB_SHA" --title "Nightwave FM $TAG" --notes-file docs/release.md
 
   iphone:
     needs: zalozit

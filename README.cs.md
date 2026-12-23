@@ -75,7 +75,7 @@ Hotové soubory jsou v části **Releases**.
 |---|---|---|
 | Windows 10 a 11 | `Nightwave-Windows.zip` | Rozbal a spusť `Nightwave.exe`. Když se ozve SmartScreen: Další informace, Přesto spustit. |
 | macOS 11 a novější | `Nightwave.dmg` | Otevři a přetáhni do složky Aplikace. Při prvním spuštění povol v Nastavení, Soukromí a zabezpečení, Přesto otevřít. |
-| Android 7 a novější | `Nightwave.apk` | Bude tu za chvíli. Otevři v telefonu a povol instalaci z tohoto zdroje. |
+| Android 7 a novější | `Nightwave.apk` | Otevři v telefonu a povol instalaci z tohoto zdroje. |
 | iPhone | `Nightwave.ipa` | Nainstaluj přes SideStore nebo AltStore. |
 
 Aplikace nejsou podepsané placeným certifikátem, proto se systém při prvním spuštění zeptá.

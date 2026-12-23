@@ -70,7 +70,7 @@ Ready builds are under **Releases**.
 |---|---|---|
 | Windows 10 and 11 | `Nightwave-Windows.zip` | Unzip and run `Nightwave.exe`. If SmartScreen appears: More info, Run anyway. |
 | macOS 11 or newer | `Nightwave.dmg` | Open it and drag the app to Applications. On first launch allow it in Settings, Privacy & Security, Open Anyway. |
-| Android 7 or newer | `Nightwave.apk` | Coming in a moment. Open it on the phone and allow installing from this source. |
+| Android 7 or newer | `Nightwave.apk` | Open it on the phone and allow installing from this source. |
 | iPhone | `Nightwave.ipa` | Install with SideStore or AltStore. |
 
 The apps are not signed with a paid certificate, so the system asks on first launch. The app speaks Czech and English and follows the system language.
