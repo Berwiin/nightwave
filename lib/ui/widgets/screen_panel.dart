@@ -161,7 +161,9 @@ class ScreenPanel extends StatelessWidget {
                     ),
                     child: tuning
                         ? _TuningNoise(key: ObjectKey(tuneProfile), variant: tuneProfile.variant, signal: signal)
-                        : const SizedBox.expand(),
+                        // Vlastni klic: pri rychlem prepinani tu dva klidove stavy
+                        // docasne byvaji najednou.
+                        : SizedBox.expand(key: ValueKey(('klid', identityHashCode(tuneProfile)))),
                   ),
                   if (station == null) _NoSignal(onTap: emptyAction, title: emptyTitle, hint: emptyHint ?? tr('Klepni a přidej první rádia')),
                   // U radia je stav ZIVE v panelu dole a kontrolka ON AIR nahore,

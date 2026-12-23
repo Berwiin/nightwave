@@ -390,9 +390,11 @@ void main() {
       }
       await shot('09_nastaveni3_$lang');
       for (final (row, name) in [('Šum při ladění', 'sum'), ('Jazyk', 'jazyk')]) {
-        await tester.ensureVisible(find.text(tr(row)).first);
-        await run(300);
-        await tester.tap(find.text(tr(row)).first);
+        for (var i = 0; i < 12 && find.text(tr(row)).hitTestable().evaluate().isEmpty; i++) {
+          await tester.drag(find.byType(Scrollable).last, const Offset(0, 400));
+          await run(250);
+        }
+        await tester.tap(find.text(tr(row)).hitTestable().first);
         await run(800);
         if (name == 'sum' || lang == 'de') await shot('09_${name}_$lang');
         await tester.pageBack();
