@@ -169,6 +169,8 @@ class VisualAnalyzer {
       // Prazdne slozky odspodu.
       final dirs = entries.whereType<Directory>().toList()..sort((a, b) => b.path.length.compareTo(a.path.length));
       for (final d in dirs) {
+        // Do slozky se prave muze zapisovat rozbor, jen v ni jeste nic neni.
+        if (working != null && p.isWithin(d.path, working)) continue;
         try {
           if (d.existsSync() && d.listSync().isEmpty) d.deleteSync();
         } catch (_) {}

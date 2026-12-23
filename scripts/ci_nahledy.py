@@ -10,7 +10,7 @@ files = sorted(glob.glob(os.path.join(sys.argv[1], '**', '*.png'), recursive=Tru
 if '--cele' in sys.argv:
     # Ukazky do README: kazdy snimek cely.
     for f in files:
-        b = io.BytesIO(); Image.open(f).convert('RGB').save(b, 'WEBP', quality=88)
+        b = io.BytesIO(); Image.open(f).convert('RGB').save(b, 'WEBP', quality=80 if os.path.basename(f).startswith(('film_', 'gif_')) else 88)
         s = base64.b64encode(b.getvalue()).decode()
         for n in range(0, len(s), 4000):
             print(f'B64F:{os.path.basename(f)[:-4]}:{s[n:n + 4000]}')

@@ -14,6 +14,7 @@ import 'package:nightwave/main.dart' as nw;
 import 'package:nightwave/ui/frame.dart';
 import 'package:nightwave/ui/home_screen.dart';
 import 'package:nightwave/ui/theme.dart';
+import 'package:nightwave/ui/widgets/now_playing.dart';
 import 'package:nightwave/ui/widgets/screen_panel.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -45,6 +46,31 @@ void main() {
         await f.writeAsBytes(png!.buffer.asUint8List());
       });
       debugPrint('NW ukazka $name $r');
+    }
+
+    /// Kratky zaznam: snimky se porizuji v realnem case a ukladaji az potom.
+    Future<void> film(String name, {Finder? of, required double width, int frames = 42, int ms = 66}) async {
+      final r = tester.getRect(of ?? find.byType(HomeScreen));
+      final images = <ui.Image>[];
+      final clock = Stopwatch()..start();
+      for (var i = 0; i < frames; i++) {
+        while (clock.elapsedMilliseconds < i * ms) {
+          await tester.pump(const Duration(milliseconds: 8));
+        }
+        // ignore: invalid_use_of_protected_member
+        final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+        images.add(layer.toImageSync(r, pixelRatio: width / r.width));
+      }
+      debugPrint('NW film $name ${clock.elapsedMilliseconds} ms');
+      await tester.runAsync(() async {
+        await Directory(shots).create(recursive: true);
+        for (final (i, img) in images.indexed) {
+          final png = await img.toByteData(format: ui.ImageByteFormat.png);
+          img.dispose();
+          await File(p.join(shots, 'film_${name}_${i.toString().padLeft(2, '0')}.png'))
+              .writeAsBytes(png!.buffer.asUint8List());
+        }
+      });
     }
 
     final root = Directory(p.join((await getTemporaryDirectory()).path, 'nw ukazky'));
@@ -108,6 +134,16 @@ void main() {
     await skin('dark');
     await play('Neonové pobřeží');
     await shot('pc_radio');
+    app.setVisDyn(0.9);
+    await run(1000);
+    await film('pc', width: 860);
+    // Vizualizery na panelu.
+    for (final m in [0, 6, 7, 10, 3, 13, 4, 11, 9]) {
+      app.setVisMode(m);
+      await run(1500);
+      await film('vis$m', of: find.byType(NowPlayingPanel), width: 380, frames: 30);
+    }
+    app.setVisMode(0);
     app.setWmpRandom(false);
     if (!app.wmpOn) app.toggleWmp();
     app.setWmpPreset(0);
@@ -155,6 +191,7 @@ void main() {
     app.setWmpPreset(2);
     await run(3000);
     await shot('tel_efekt', width: 860);
+    await film('tel', width: 300);
     app.toggleWmp();
     await app.setMode(AppMode.books);
     await run(700);

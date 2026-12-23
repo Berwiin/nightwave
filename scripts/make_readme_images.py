@@ -36,12 +36,38 @@ fit = lambda im, w: im.resize((w, round(im.height * w / im.width)), Image.LANCZO
 save = lambda im, n, q=86: im.save(f'{OUT}/{n}.webp', 'WEBP', quality=q, method=6)
 WINDOW = lambda im: (lambda b: (put(b, im, (60, 50), 16, bar=40), b)[1])(back(im.width + 120, im.height + 160))
 
-# Uvodni obrazek: okno na pocitaci a pred nim telefon.
-hero = back(2000, 1240); d = ImageDraw.Draw(hero)
-logo = Image.open('assets/logo/logo_radio.png').convert('RGBA'); logo = fit(logo, 620); hero.paste(logo, (690, 50), logo)
-put(hero, fit(load('pc_radio'), 1400), (60, 215), 18, bar=42)
-put(hero, fit(load('tel_efekt'), 430), (1500, 235), 62, frame=13)
-save(hero, 'uvod')
+# Uvodni animace: okno na pocitaci, pred nim telefon, oboje hraje.
+def film(name): return [Image.open(f).convert('RGB') for f in sorted(glob.glob(f'{SRC}/film_{name}_*.webp'))]
+def anim(frames, out, ms, q): frames[0].save(f'{OUT}/{out}.webp', save_all=True, append_images=frames[1:], duration=ms, loop=0, quality=q, method=5, minimize_size=True)
+def loop(fr, k=6):
+    # Konec se prolne do zacatku, at animace neskace.
+    n = len(fr) - k
+    return [Image.blend(fr[n + i], fr[i], (i + 1) / (k + 1)) for i in range(k)] + fr[k:n]
+
+base = back(1240, 760)
+logo = Image.open('assets/logo/logo_radio.png').convert('RGBA'); logo = fit(logo, 380); base.paste(logo, (430, 26), logo)
+pc, tel = loop(film('pc')), loop(film('tel')); pw, tw = 860, 268
+pc = [fit(i, pw) for i in pc]; tel = [fit(i, tw) for i in tel]
+put(base, pc[0], (40, 125), 12, bar=28); top = base.copy(); put(top, tel[0], (930, 118), 40, frame=9)
+hole = mask((tw + 18, tel[0].height + 18), 40); inner = mask(tel[0].size, 31)
+out = []
+for i in range(min(len(pc), len(tel))):
+    f = top.copy(); f.paste(pc[i], (40, 125 + 28), None)
+    # Spodni rohy okna a telefon zpatky navrch.
+    corner = mask((pw, pc[i].height + 28), 12).crop((0, 28, pw, pc[i].height + 28))
+    f.paste(top.crop((40, 153, 40 + pw, 153 + pc[i].height)), (40, 153), Image.eval(corner, lambda v: 255 - v))
+    f.paste(tel[i], (939, 127), inner); out.append(f)
+anim(out, 'uvod', 66, 74)
+
+# Prehled vizualizeru: vsechny najednou.
+vis = [loop(film(f'vis{m}'), 4) for m in (0, 6, 7, 10, 3, 13, 4, 11, 9)]
+w, h = vis[0][0].size; g = 22; bg = back(3 * w + 4 * g, 3 * h + 4 * g); m = mask((w, h), 12); out = []
+for i in range(min(map(len, vis))):
+    f = bg.copy()
+    for k, v in enumerate(vis): f.paste(v[i], (g + k % 3 * (w + g), g + k // 3 * (h + g)), m)
+    out.append(f)
+anim(out, 'vizualizery', 66, 70)
+
 for n in ('pc_efekt', 'pc_knihy', 'pc_chrom', 'pc_sklo'): save(WINDOW(fit(load(n), 1400)), n)
 
 def row(names, out, w=360, gap=44):

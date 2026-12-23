@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/plat.dart';
+
 /// Nazev aplikace na jednom miste, at jde snadno zmenit.
 const kAppName = 'NIGHTWAVE';
 const kAppScript = 'FM';
@@ -578,8 +580,10 @@ ThemeData buildRetroTheme() {
     ),
     snackBarTheme: SnackBarThemeData(
       backgroundColor: p.text,
-      contentTextStyle: RetroText.mono(20, color: p.bg),
+      contentTextStyle: RetroText.mono(20, color: RetroColors.onText),
       behavior: SnackBarBehavior.floating,
+      // V sirokem okne jen kratka cedulka, ne pruh pres cely pult.
+      width: Plat.desktop ? 400 : null,
     ),
     textSelectionTheme: TextSelectionThemeData(
       cursorColor: p.teal,

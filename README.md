@@ -1,128 +1,103 @@
-<p align="center"><img src="docs/img/uvod.webp" alt="Nightwave FM na počítači a v telefonu" width="100%"></p>
+<div align="center">
 
-<h3 align="center">Tvoje hudba jako rádio, které vysílá, i když neposloucháš.</h3>
+# Nightwave FM
 
-<p align="center">
-  iPhone · Android · macOS · Windows<br>
-  Čeština · <a href="README.en.md">English</a>
-</p>
+**Your music as a radio that keeps broadcasting even when you are not listening.**
+For iPhone, Android, Mac and Windows. No account, no ads, no internet.
 
----
+<img src="docs/img/uvod.webp" width="100%" alt="Nightwave FM playing on a computer and on a phone">
 
-Nightwave FM udělá z tvých vlastních MP3, FLAC a M4A souborů rádio. Každý soubor je stanice a běží podle skutečného času. Když přeladíš, naskočíš doprostřed. Když se vrátíš za pět minut, je stanice o pět minut dál.
+### [Download](https://github.com/Berwiin/nightwave/releases) &nbsp;|&nbsp; [Česky](README.cs.md) &nbsp;|&nbsp; [Visualizations](#visualizations) &nbsp;|&nbsp; [Build](#build-from-source) &nbsp;|&nbsp; [Support](https://ko-fi.com/martinfilip)
 
-Žádný účet, žádné reklamy, žádný internet. Všechno hraje z tvého zařízení.
+</div>
 
-## Co umí
+Nightwave FM turns your own MP3, FLAC and M4A files into a radio. Every file is a station that runs on real time. Tune in and you land in the middle. Come back five minutes later and the station is five minutes further.
+
+Everything plays from your device.
+
+## Features
 
 | | |
 |---|---|
-| 📻 **Živé stanice** | Přeladění se šumem jako u starého rádia, frekvence, pět předvoleb a kontrolka ON AIR. |
-| 🎙️ **Mixovaná rádia** | Složka s písničkami, znělkami a hlasem moderátora se sama míchá v nekonečné vysílání. |
-| 📚 **Audioknihy** | U každé knihy si pamatuje kapitolu i místo. Rychlost od 0,5× do 3× posuvníkem. |
-| 🌀 **Vizualizace** | Efekty jako ze starých přehrávačů, které reagují na hudbu, prolínají se a jdou přes celou obrazovku. |
-| 🎨 **11 vzhledů a 12 ikon** | Od tmavého retra přes lesklý chrom a sklo až po kapesní konzoli. |
-| 💾 **Úspora místa** | Zmenší hudbu i knihy přímo v aplikaci a zachová názvy i obaly. |
+| 📻 **Live stations** | Tuning noise like an old radio, frequencies, five presets and an ON AIR lamp. |
+| 🎙️ **Mixed stations** | A folder of songs, idents and DJ clips mixes itself into an endless broadcast. |
+| 📚 **Audiobooks** | Remembers the chapter and position in every book. Speed from 0.5× to 3× with a slider. |
+| 🌀 **Visualizations** | Effects in the spirit of classic players that react to the music, blend together and go full screen. |
+| 🎨 **11 themes and 12 icons** | From dark retro through polished chrome and glass to a pocket console. |
+| 💾 **Save space** | Shrinks music and books right in the app and keeps titles and covers. |
 
-## Vizualizace
+## Visualizations
 
-<p align="center"><img src="docs/img/efekty.webp" alt="Efekty reagující na hudbu" width="460"></p>
+<p align="center"><img src="docs/img/efekty.webp" alt="Effects reacting to music" width="460"></p>
 
-Zvuk se předem rozebere na 16 pásem, takže se efekty hýbou přesně podle toho, co hraje. K tomu je 14 klasických vizualizérů na panelu: sloupce, ručičky, osciloskop, kazeta, plameny a další.
+<p align="center"><img src="docs/img/vizualizery.webp" alt="Nine visualizers moving to the same song" width="100%"></p>
 
-<img src="docs/img/pc_efekt.webp" alt="Vizualizace v okně na počítači" width="100%">
+Audio is analyzed into 16 bands ahead of time, so the effects follow exactly what is playing. The panel adds 14 classic visualizers: bars, needles, oscilloscope, cassette, flames and more.
 
-## Na počítači
+<img src="docs/img/pc_efekt.webp" alt="Visualization in the desktop window" width="100%">
 
-Okno na šířku má vlevo složky, uprostřed stanice nebo kapitoly a dole ovládací pult. Soubory i celé složky do něj stačí přetáhnout myší. Úzké okno se samo změní v malý přehrávač.
+## On a computer
 
-<img src="docs/img/pc_knihy.webp" alt="Audioknihy na počítači" width="100%">
+The wide window has folders on the left, stations or chapters in the middle and a control deck at the bottom. Just drop files or whole folders into it. A narrow window turns into a mini player.
 
-| Klávesa | Co udělá |
+<img src="docs/img/pc_knihy.webp" alt="Audiobooks on a computer" width="100%">
+
+| Key | Action |
 |---|---|
-| Mezerník | přehrát nebo pauza |
-| ← → | předchozí a další stanice, u knihy skok o 10 s zpět a 30 s dopředu |
-| ↑ ↓ | hlasitost |
-| 1 až 5 | předvolby |
-| Esc | konec celé obrazovky |
+| Space | play or pause |
+| ← → | previous and next station, in a book 10 s back and 30 s forward |
+| ↑ ↓ | volume |
+| 1 to 5 | presets |
+| Esc | leave full screen |
 
-## V telefonu
+## On a phone
 
-<img src="docs/img/telefon.webp" alt="Rádio, efekty, audiokniha a rychlost čtení" width="100%">
+<img src="docs/img/telefon.webp" alt="Radio, effects, audiobook and reading speed" width="100%">
 
-Hraje na pozadí i na zamčené obrazovce. iPhone má navíc živou aktivitu s vizualizérem v Dynamic Islandu.
+Plays in the background and on the lock screen. The iPhone also gets a Live Activity with a visualizer in the Dynamic Island.
 
-## Vzhledy
+## Themes
 
-<img src="docs/img/vzhledy.webp" alt="Šest z jedenácti vzhledů" width="100%">
+<img src="docs/img/vzhledy.webp" alt="Six of eleven themes" width="100%">
 
-<table><tr>
-<td><img src="docs/img/pc_chrom.webp" alt="Chrom"></td>
-<td><img src="docs/img/pc_sklo.webp" alt="Liquid Glass"></td>
-</tr></table>
+The theme can follow light and dark mode. Chrome and glass shine as you tilt the phone or move the mouse.
 
-Vzhled se může přepínat podle světlého a tmavého režimu. Chrom a sklo se lesknou podle náklonu telefonu nebo pohybu myši.
+## Install
 
-## Instalace
+Ready builds are under **Releases**.
 
-Hotové soubory jsou v části **Releases**.
-
-| Systém | Soubor | Jak na to |
+| System | File | How |
 |---|---|---|
-| Windows 10 a 11 | `Nightwave-Windows.zip` | Rozbal a spusť `Nightwave.exe`. Když se ozve SmartScreen: Další informace, Přesto spustit. |
-| macOS 11 a novější | `Nightwave.dmg` | Otevři a přetáhni do složky Aplikace. Při prvním spuštění povol v Nastavení, Soukromí a zabezpečení, Přesto otevřít. |
-| Android 7 a novější | `Nightwave.apk` | Otevři v telefonu a povol instalaci z tohoto zdroje. |
-| iPhone | `Nightwave.ipa` | Nainstaluj přes SideStore nebo AltStore. |
+| Windows 10 and 11 | `Nightwave-Windows.zip` | Unzip and run `Nightwave.exe`. If SmartScreen appears: More info, Run anyway. |
+| macOS 11 or newer | `Nightwave.dmg` | Open it and drag the app to Applications. On first launch allow it in Settings, Privacy & Security, Open Anyway. |
+| Android 7 or newer | `Nightwave.apk` | Open it on the phone and allow installing from this source. |
+| iPhone | `Nightwave.ipa` | Install with SideStore or AltStore. |
 
-Aplikace nejsou podepsané placeným certifikátem, proto se systém při prvním spuštění zeptá.
+The apps are not signed with a paid certificate, so the system asks on first launch. The app speaks Czech and English and follows the system language.
 
-## Kam dát hudbu
+## Where the music goes
 
-```
-Nightwave/
-  Rádia/
-    Noční jízda/              složka = skupina stanic
-      Neonové pobřeží.mp3     soubor = stanice
-      Vlna FM/                složka s písničkami = mixované rádio
-        001 - Interpret - Písnička.mp3
-        DJ & Idents/          znělky a moderátor
-        cover.jpg
-  Audioknihy/
-    Tichý les/                složka = kniha
-      01 První stopa.mp3
-      cover.jpg
-```
+Create folders inside `Nightwave/Rádia` (radio) and `Nightwave/Audioknihy` (audiobooks). Each folder is a group of stations or a book, each file is a station or a chapter. A subfolder with songs and a `DJ & Idents` folder becomes a mixed station. On a computer the `Nightwave` folder is in Music, on an iPhone in the Files app, on Android in the phone storage.
 
-Na počítači je složka `Nightwave` v Hudbě, na iPhonu v aplikaci Soubory a na Androidu v úložišti telefonu. Název a obal stanice se berou ze značek v souboru.
+MP3, FLAC, M4A, M4B, AAC and WAV are supported.
 
-Umí MP3, FLAC, M4A, M4B, AAC a WAV.
+## Build from source
 
-## Sestavení ze zdrojového kódu
-
-Potřebuješ [Flutter](https://docs.flutter.dev/get-started/install), pro iPhone a Mac také Xcode a CocoaPods.
+You need [Flutter](https://docs.flutter.dev/get-started/install), plus Xcode and CocoaPods for iPhone and Mac.
 
 ```bash
-./build_ipa.sh       # iPhone     build/ipa/Nightwave.ipa
-./build_apk.sh       # Android    build/out/Nightwave.apk
-./build_macos.sh     # macOS      build/out/Nightwave.dmg
-./build_windows.sh   # Windows    build/out/Nightwave-Windows.zip (v Git Bash)
+./build_ipa.sh       # iPhone
+./build_apk.sh       # Android
+./build_macos.sh     # macOS
+./build_windows.sh   # Windows (in Git Bash)
 ```
 
-<details>
-<summary>Jak je projekt poskládaný</summary>
+Fonts are licensed under the SIL Open Font License, see `assets/fonts`. Covers and names in the screenshots are made up for the demo.
 
-```
-lib/core/                  knihovna, živé vysílání, přehrávač, míchání, zmenšení, překlady
-lib/ui/                    obrazovky, okno na počítači, vzhledy, vizualizace
-packages/audio_analyzer/   nativní rozbor a převod zvuku (Swift, Java, C++)
-packages/call_observer/    detekce hovoru na iPhonu
-platform/                  ikony, manifest a nastavení jednotlivých systémů
-integration_test/          test celé aplikace a focení snímků pro tuhle stránku
-```
+## Support the project
 
-Složky `android`, `macos` a `windows` se vyrábějí při sestavení, v repozitáři nejsou.
-</details>
+<p align="center"><a href="https://ko-fi.com/martinfilip"><img src="docs/img/kofi.svg" width="760" alt="This project runs on coffee. Support it on Ko-fi, ko-fi.com/martinfilip"></a></p>
 
-## Poděkování
+<p align="center">Click the picture or point your phone at the code.</p>
 
-Písma jsou pod licencí SIL Open Font License, texty licencí jsou v `assets/fonts`. Vzhled je pocta retro rádiím a přehrávačům z devadesátých let. Obaly a názvy na snímcích jsou vymyšlené pro ukázku.
+<h3 align="center"><a href="https://github.com/Berwiin/nightwave/stargazers">★</a> &nbsp;A star on GitHub helps too.</h3>
