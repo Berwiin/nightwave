@@ -1,0 +1,47 @@
+{
+  "name": "Nightwave FM",
+  "identifier": "cz.wave.nightwave.source",
+  "subtitle": "Your own music as a retro radio that never stops broadcasting.",
+  "description": "New versions of Nightwave FM for iPhone.",
+  "iconURL": "https://raw.githubusercontent.com/Berwiin/nightwave/main/docs/img/ikona.png",
+  "website": "https://github.com/Berwiin/nightwave",
+  "tintColor": "#FFB547",
+  "featuredApps": [
+    "cz.wave.nightwave"
+  ],
+  "apps": [
+    {
+      "name": "Nightwave FM",
+      "bundleIdentifier": "cz.wave.nightwave",
+      "developerName": "Martin Filip",
+      "subtitle": "Your own music as a retro radio that never stops broadcasting.",
+      "localizedDescription": "Turns your own MP3, FLAC and M4A files into live radio stations and plays audiobooks you downloaded. It remembers the chapter and position in every book, shows music visualizations and works without internet.",
+      "iconURL": "https://raw.githubusercontent.com/Berwiin/nightwave/main/docs/img/ikona.png",
+      "tintColor": "#FFB547",
+      "category": "entertainment",
+      "screenshots": [
+        "https://raw.githubusercontent.com/Berwiin/nightwave/main/docs/img/iphone_1.jpg",
+        "https://raw.githubusercontent.com/Berwiin/nightwave/main/docs/img/iphone_2.jpg",
+        "https://raw.githubusercontent.com/Berwiin/nightwave/main/docs/img/iphone_3.jpg",
+        "https://raw.githubusercontent.com/Berwiin/nightwave/main/docs/img/iphone_4.jpg"
+      ],
+      "versions": [
+        {
+          "version": "0.1.1",
+          "buildVersion": "3",
+          "date": "2026-12-24T00:42:03Z",
+          "localizedDescription": "• Android, Mac and Windows versions next to the iPhone one\n• Nine languages: English, Czech, German, Spanish, French, Italian, Polish, Slovak and Chinese\n• The noise when switching stations can be turned down or turned off\n• Reading speed slider and scrolling titles\n• Wide window with folders and lists on a computer",
+          "downloadURL": "https://github.com/Berwiin/nightwave/releases/download/v0.1.1/Nightwave.ipa",
+          "size": 32089186,
+          "sha256": "0994ad8628c0c973061424ae51a7e4fb1be8cf34d8bfb5a7cca52e23ba0d2338",
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
